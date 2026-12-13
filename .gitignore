@@ -1,0 +1,13 @@
+# Blender backup & temporary files
+*.blend1
+*.blend2
+*.blend@
+*.tmp
+
+# macOS
+.DS_Store
+._*
+
+# Python
+__pycache__/
+*.py[cod]
