@@ -35,6 +35,11 @@ A 1:10 scale (`1 BU = 10 m`, Z-up) Blender replica of the Golden Gate Bridge set
 
 ## Usage
 
+### Blender Scene & Animation Script
 1. Open `golden_gate_bridge.blend` in Blender 5.2+ (EEVEE).
 2. Press **Spacebar** in Camera View (`Cam_Timeline_Animated`) to preview the 24-second construction sequence, or click any Timeline marker to jump directly to a milestone.
-3. To render video, set Output Properties to **FFmpeg Video (MPEG-4 / H.264)** and press **Cmd + F12** (macOS) or **Ctrl + F12** (Windows/Linux).
+3. To customize pacing, FPS, or camera angles for voiceover narration, edit and run [`scripts/setup_animation.py`](./scripts/setup_animation.py) inside Blender's **Scripting** workspace.
+4. To render video, set Output Properties to **FFmpeg Video (MPEG-4 / H.264)** and press **Cmd + F12** (macOS) or **Ctrl + F12** (Windows/Linux).
+
+### Interactive Three.js Web Timeline
+Open [`web/index.html`](./web/index.html) via a local server (for example, `python3 -m http.server 8000` from `golden-gate-bridge/`, then visit `http://localhost:8000/web/`) to explore the clickable 7-phase timeline, Auto Play mode, 3D callout labels, and phase preview images.

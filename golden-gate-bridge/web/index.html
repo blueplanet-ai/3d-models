@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Golden Gate Bridge — Interactive Construction Timeline (1933–1937)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #0f172a; color: #f8fafc; overflow: hidden; }
+    #canvas-wrap { position: fixed; inset: 0; }
+    #hud-top {
+      position: fixed; top: 16px; left: 16px; right: 16px;
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 16px;
+      pointer-events: none; z-index: 10;
+    }
+    .panel {
+      background: rgba(15, 23, 42, 0.84); backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 12px;
+      padding: 14px 16px; pointer-events: auto; box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+    }
+    #info-panel { max-width: 390px; }
+    #info-panel .badge {
+      display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: 0.06em;
+      text-transform: uppercase; color: #fed7aa; background: rgba(192, 54, 44, 0.45);
+      border: 1px solid rgba(251, 146, 60, 0.4); border-radius: 999px; padding: 3px 9px; margin-bottom: 6px;
+    }
+    #info-panel h1 { font-size: 18px; line-height: 1.25; margin-bottom: 6px; color: #fff; }
+    #info-panel p { font-size: 13px; line-height: 1.48; color: #cbd5e1; margin-bottom: 8px; }
+    #info-panel ul { padding-left: 16px; font-size: 12px; color: #e2e8f0; line-height: 1.45; }
+    #photo-panel { width: 280px; }
+    #photo-panel h3 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: #94a3b8; margin-bottom: 8px; }
+    #photo-panel img {
+      width: 100%; height: 155px; object-fit: cover; border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.12); background: #1e293b; display: block; margin-bottom: 6px;
+    }
+    #photo-caption { font-size: 11.5px; color: #cbd5e1; line-height: 1.35; }
+    #photo-credit { font-size: 10.5px; color: #94a3b8; margin-top: 3px; }
+    #timeline-bar {
+      position: fixed; left: 16px; right: 16px; bottom: 16px; z-index: 10;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .controls-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    button {
+      background: #1e293b; color: #f8fafc; border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 8px; padding: 7px 12px; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; transition: all 0.18s ease;
+    }
+    button:hover { background: #334155; border-color: rgba(251, 146, 60, 0.6); }
+    button.active { background: #c0362c; border-color: #fb923c; color: #fff; }
+    #autoplay-btn { background: #ea580c; border-color: #fdba74; }
+    #autoplay-btn.playing { background: #b91c1c; }
+    .milestones { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+    .ms-btn { text-align: left; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; }
+    .ms-btn .yr { font-size: 10.5px; color: #fdba74; font-weight: 700; }
+    .ms-btn .nm { font-size: 11.5px; color: #f8fafc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .callout {
+      position: fixed; transform: translate(-50%, -100%); pointer-events: none; z-index: 5;
+      background: rgba(15, 23, 42, 0.88); border: 1px solid rgba(251, 146, 60, 0.7);
+      color: #fff; font-size: 11px; font-weight: 600; padding: 4px 8px; border-radius: 6px;
+      white-space: nowrap; box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+    }
+    @media (max-width: 900px) {
+      .milestones { grid-template-columns: repeat(4, 1fr); }
+      #photo-panel { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-wrap"></div>
+  <div id="callouts-layer"></div>
+
+  <div id="hud-top">
+    <div id="info-panel" class="panel">
+      <div class="badge" id="phase-date">Jan 1933</div>
+      <h1 id="phase-title">1. Access Trestle &amp; North Pier</h1>
+      <p id="phase-desc"></p>
+      <ul id="phase-bullets"></ul>
+    </div>
+    <div id="photo-panel" class="panel">
+      <h3>Archival Reference</h3>
+      <img id="photo-img" alt="Historical construction photograph" />
+      <div id="photo-caption"></div>
+      <div id="photo-credit"></div>
+    </div>
+  </div>
+
+  <div id="timeline-bar" class="panel">
+    <div class="controls-row">
+      <button id="autoplay-btn">Auto Play</button>
+      <button id="toggle-labels-btn" class="active">Labels: ON</button>
+      <span style="font-size:12px;color:#94a3b8;margin-left:auto;">Drag to orbit &bull; Scroll to zoom &bull; Click any milestone</span>
+    </div>
+    <div class="milestones" id="milestone-buttons"></div>
+  </div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.165.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.165.0/examples/jsm/"
+      }
+    }
+  </script>
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    const MILESTONES = [
+      {
+        year: "1933", short: "Trestle & Pier", date: "Jan – Dec 1933",
+        title: "1. South Access Trestle & North Pier",
+        desc: "Construction began January 5, 1933. Engineers built a 1,100-foot wooden access trestle from the San Francisco shore into the turbulent strait while excavating the Marin (North) Pier.",
+        bullets: ["Derrick barges battled 7.5-knot tides and heavy swells", "North Pier founded on solid bedrock near Marin shore", "Access trestle carried concrete, steel, and workers to the South Pier site"],
+        photo: "../renders/phase3_towers_creeper_cranes.png",
+        caption: "Preview render from the 1:10 Blender Golden Gate Bridge construction model.",
+        credit: "Local Blender Render (replace with archival URL if hosted online)",
+        camPos: [-92, 16, 42], target: [-62, 2, 0],
+        callouts: [{ text: "South Access Trestle (1,100 ft)", pos: [-84, 2.2, 0] }, { text: "Derrick Barges", pos: [-60, 4.5, 8] }]
+      },
+      {
+        year: "1934", short: "Fender & Anchorages", date: "Jan – Dec 1934",
+        title: "2. Elliptical Fender, South Pier & Anchorages",
+        desc: "To shield the open-water South Pier, crews cast a massive 27.5-foot-thick concrete elliptical fender wall, then poured the South Pier, concrete pylons, and 60,000-ton anchorages.",
+        bullets: ["Elliptical fender acted as a permanent cofferdam and ship bumper", "Concrete anchorages hold 63 million pounds of cable pull each", "Art Deco concrete pylons frame the transition to the approaches"],
+        photo: "../renders/phase3_towers_creeper_cranes.png",
+        caption: "Foundations, elliptical fender, pylons, and anchorages completed.",
+        credit: "Local Blender Render",
+        camPos: [-90, 22, 54], target: [-45, 4, 0],
+        callouts: [{ text: "Elliptical Concrete Fender", pos: [-64, 2.5, 0] }, { text: "South Anchorage Housing", pos: [-104, 5.5, 0] }]
+      },
+      {
+        year: "1934–35", short: "Towers Rise", date: "Nov 1934 – Jun 1935",
+        title: "3. Art Deco Steel Towers & Creeper Cranes",
+        desc: "Dual creeper derricks climbed each tower as cellular steel tiers were riveted into place, rising 746 feet above San Francisco Bay.",
+        bullets: ["600,000+ field-driven rivets per tower", "Stepped Art Deco setbacks reduce weight and wind load", "North Tower finished first; South Tower topped out June 1935"],
+        photo: "../renders/phase3_towers_creeper_cranes.png",
+        caption: "Phase 3 Blender render showing climbing creeper cranes atop rising tiers.",
+        credit: "Local Blender Render",
+        camPos: [-32, 18, 44], target: [-64, 13, 0],
+        callouts: [{ text: "Climbing Creeper Cranes", pos: [-64, 21.5, 0] }, { text: "746 ft Art Deco Towers", pos: [64, 23.5, 0] }]
+      },
+      {
+        year: "1935–36", short: "Cable Spinning", date: "Oct 1935 – May 1936",
+        title: "4. Temporary Catwalks & Aerial Cable Spinning",
+        desc: "Two timber-and-wire catwalks spanned the strait while motorized spinning wheels shuttled back and forth, weaving 27,572 galvanized wires into each 36.4-inch main cable.",
+        bullets: ["80,000 miles of wire spun in just 6 months and 9 days", "Hydraulic compactors squeezed wire bundles into solid cylinders", "Dual catwalks gave crews access across the 4,200-foot main span"],
+        photo: "../renders/phase5_truss_safety_net.png",
+        caption: "Main suspension cables draped between the 746-foot towers.",
+        credit: "Local Blender Render",
+        camPos: [10, 22, 50], target: [0, 14, 0],
+        callouts: [{ text: "Aerial Spinning Wheels", pos: [0, 11.5, 0] }, { text: "Temporary Timber Catwalks", pos: [-28, 12.5, 0] }]
+      },
+      {
+        year: "1936", short: "Truss & Safety Net", date: "Jun – Nov 1936",
+        title: "5. Stiffening Truss, Travelers & Safety Net",
+        desc: "Four deck traveler cranes advanced symmetrically outward from both towers to keep loads balanced, while an unprecedented suspended safety net beneath the deck saved 19 lives.",
+        bullets: ["Symmetrical erection prevented tower bending during construction", "19 men saved by the net formed the 'Halfway-to-Hell Club'", "Vertical suspender ropes transfer deck loads to the main cables"],
+        photo: "../renders/phase5_truss_safety_net.png",
+        caption: "Phase 5 Blender render showing stiffening truss, traveler cranes, and safety net.",
+        credit: "Local Blender Render",
+        camPos: [-30, 13, 38], target: [-12, 7, 0],
+        callouts: [{ text: "Suspended Safety Net", pos: [0, 5.8, 0] }, { text: "Deck Traveler Cranes", pos: [-35, 9.2, 0] }]
+      },
+      {
+        year: "Early 1937", short: "Arch & Paving", date: "Dec 1936 – Apr 1937",
+        title: "6. Fort Point Arch, Paving & International Orange",
+        desc: "Engineers bridged over historic Fort Point with a graceful steel arch, poured the concrete roadway, installed Art Deco lampposts, and applied the iconic International Orange finish.",
+        bullets: ["Fort Point (1861) preserved intact beneath the south steel arch", "Consulting architect Irving Morrow chose International Orange", "Painting gantries applied final weatherproof coats over red-lead primer"],
+        photo: "../renders/hero_opening_day.png",
+        caption: "Approaches, Fort Point arch, paving, and International Orange finish.",
+        credit: "Local Blender Render",
+        camPos: [-112, 18, 44], target: [-82, 7, 0],
+        callouts: [{ text: "Fort Point Steel Arch", pos: [-106, 7.5, 0] }, { text: "Art Deco Roadway & Lamps", pos: [-30, 8.2, 0] }]
+      },
+      {
+        year: "May 1937", short: "Opening Day", date: "May 27–28, 1937",
+        title: "7. Opening Day — Golden Gate Bridge Complete",
+        desc: "On May 27, 1937, 200,000 pedestrians celebrated Pedestrian Day before vehicular traffic opened the next day at noon, completing the world's longest suspension span at the time.",
+        bullets: ["Main span: 4,200 feet (1,280 meters); total length: 8,981 feet", "Completed ahead of schedule and under its $35 million bond budget", "Golden-hour icon of San Francisco Bay"],
+        photo: "../renders/hero_opening_day.png",
+        caption: "Completed Golden Gate Bridge in golden-hour bay light.",
+        credit: "Local Blender Render",
+        camPos: [-112, 26, 76], target: [0, 9.5, 0],
+        callouts: [{ text: "4,200 ft Main Span", pos: [0, 10, 0] }]
+      }
+    ];
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xdba47a);
+    scene.fog = new THREE.FogExp2(0xdba47a, 0.0024);
+
+    const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.5, 1500);
+    camera.position.set(-92, 16, 42);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+    document.getElementById('canvas-wrap').appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.maxPolarAngle = Math.PI * 0.49;
+
+    const sun = new THREE.DirectionalLight(0xffcf99, 2.4);
+    sun.position.set(-80, 38, 65);
+    scene.add(sun);
+    scene.add(new THREE.HemisphereLight(0xffd7b5, 0x1d3557, 1.1));
+
+    const matOrange = new THREE.MeshStandardMaterial({ color: 0xc0362c, roughness: 0.48, metalness: 0.28 });
+    const matConcrete = new THREE.MeshStandardMaterial({ color: 0xc9c4ba, roughness: 0.85 });
+    const matRoad = new THREE.MeshStandardMaterial({ color: 0x333840, roughness: 0.9 });
+    const matWater = new THREE.MeshStandardMaterial({ color: 0x1d3f5e, roughness: 0.22, metalness: 0.35 });
+    const matLand = new THREE.MeshStandardMaterial({ color: 0x6f6845, roughness: 0.95 });
+    const matCrane = new THREE.MeshStandardMaterial({ color: 0xe6a122, roughness: 0.45, metalness: 0.35 });
+    const matWood = new THREE.MeshStandardMaterial({ color: 0x8b6239, roughness: 0.9 });
+    const matNet = new THREE.MeshStandardMaterial({ color: 0xebe6d8, transparent: true, opacity: 0.45, side: THREE.DoubleSide });
+
+    // Environment
+    const water = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), matWater);
+    water.rotation.x = -Math.PI / 2;
+    scene.add(water);
+
+    const marin = new THREE.Mesh(new THREE.ConeGeometry(85, 36, 7), matLand);
+    marin.position.set(145, 16, -20);
+    marin.scale.set(1.2, 1, 1.8);
+    scene.add(marin);
+
+    const presidio = new THREE.Mesh(new THREE.ConeGeometry(65, 22, 7), matLand);
+    presidio.position.set(-148, 10, 12);
+    presidio.scale.set(1.1, 1, 1.5);
+    scene.add(presidio);
+
+    const deckY = (x) => {
+      const ax = Math.abs(x);
+      return ax <= 98.3 ? 7.05 - 0.35 * ((ax / 64) ** 2) : 6.22 - 0.01 * (ax - 98.3);
+    };
+    const cableY = (x) => {
+      const ax = Math.abs(x);
+      if (ax <= 64) return 7.45 + (22.95 - 7.45) * ((ax / 64) ** 2);
+      if (ax <= 98.3) {
+        const u = (ax - 64) / 34.3;
+        return 22.95 * (1 - u) + 7.35 * u - 2.65 * u * (1 - u);
+      }
+      const u = Math.min(1, (ax - 98.3) / 6.7);
+      return 7.35 * (1 - u) + 4.6 * u;
+    };
+
+    const groups = {
+      p1: new THREE.Group(), p2: new THREE.Group(), p3: new THREE.Group(),
+      p4: new THREE.Group(), p5: new THREE.Group(), p6: new THREE.Group(),
+      props12: new THREE.Group(), props3: new THREE.Group(), props4: new THREE.Group(), props5: new THREE.Group()
+    };
+    Object.values(groups).forEach(g => scene.add(g));
+
+    // Phase 1: North Pier, Access Trestle, Derrick Barges
+    const nPier = new THREE.Mesh(new THREE.BoxGeometry(4.2, 2.8, 7.2), matConcrete);
+    nPier.position.set(64, 0.7, 0);
+    groups.p1.add(nPier);
+
+    const trestle = new THREE.Mesh(new THREE.BoxGeometry(36, 0.6, 1.8), matWood);
+    trestle.position.set(-84, 1.4, 0);
+    groups.props12.add(trestle);
+
+    const barges = [];
+    [[-60, 8.4], [-69.5, -8.0], [57, 7.6]].forEach(([bx, bz]) => {
+      const bg = new THREE.Group();
+      bg.position.set(bx, 0.25, bz);
+      const hull = new THREE.Mesh(new THREE.BoxGeometry(5.5, 0.7, 2.8), matWood);
+      const boom = new THREE.Mesh(new THREE.BoxGeometry(0.35, 5.2, 0.35), matCrane);
+      boom.position.set(0.8, 2.4, 0);
+      boom.rotation.z = -0.45;
+      bg.add(hull, boom);
+      groups.props12.add(bg);
+      barges.push(bg);
+    });
+
+    // Phase 2: Fender, South Pier, Pylons, Anchorages
+    const fender = new THREE.Mesh(new THREE.CylinderGeometry(5.6, 6.0, 2.2, 24), matConcrete);
+    fender.position.set(-64, 0.8, 0);
+    fender.scale.set(0.72, 1, 1.35);
+    const sPier = new THREE.Mesh(new THREE.BoxGeometry(4.2, 2.8, 7.2), matConcrete);
+    sPier.position.set(-64, 0.9, 0);
+    groups.p2.add(fender, sPier);
+
+    [-98.3, 98.3].forEach(px => {
+      const py = new THREE.Mesh(new THREE.BoxGeometry(3.2, 10.5, 5.2), matConcrete);
+      py.position.set(px, 5.2, 0);
+      groups.p2.add(py);
+    });
+    [-105, 105].forEach(ax => {
+      const anc = new THREE.Mesh(new THREE.BoxGeometry(6.5, 5.2, 6.2), matConcrete);
+      anc.position.set(ax, 2.6, 0);
+      groups.p2.add(anc);
+    });
+
+    // Phase 3: Towers & Creeper Cranes
+    [-64, 64].forEach(tx => {
+      [-1.62, 1.62].forEach(tz => {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(1.4, 21.4, 1.2), matOrange);
+        leg.position.set(tx, 12.0, tz);
+        groups.p3.add(leg);
+      });
+      [5.5, 11.2, 15.8, 19.6, 22.3].forEach(sy => {
+        const strut = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.9, 3.6), matOrange);
+        strut.position.set(tx, sy, 0);
+        groups.p3.add(strut);
+      });
+    });
+
+    const creepers = [-64, 64].map(tx => {
+      const cr = new THREE.Mesh(new THREE.BoxGeometry(2.4, 2.2, 4.4), matCrane);
+      cr.position.set(tx, 18.0, 0);
+      groups.props3.add(cr);
+      return cr;
+    });
+
+    // Phase 4: Main Cables, Catwalks, Spinning Wheels
+    [-1.62, 1.62].forEach(cz => {
+      const pts = [];
+      for (let x = -105; x <= 105; x += 3) pts.push(new THREE.Vector3(x, cableY(x), cz));
+      const curve = new THREE.CatmullRomCurve3(pts);
+      const cable = new THREE.Mesh(new THREE.TubeGeometry(curve, 90, 0.16, 8, false), matOrange);
+      groups.p4.add(cable);
+
+      const catPts = pts.map(p => new THREE.Vector3(p.x, p.y - 0.45, p.z));
+      const cat = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(catPts), 80, 0.22, 4, false), matWood);
+      groups.props4.add(cat);
+    });
+
+    const wheels = [-1.62, 1.62].map(cz => {
+      const w = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.12, 8, 16), matCrane);
+      w.position.set(0, cableY(0) + 0.35, cz);
+      groups.props4.add(w);
+      return w;
+    });
+
+    // Phase 5: Suspenders, Stiffening Truss, Safety Net, Traveler Cranes
+    for (let x = -95; x <= 95; x += 5) {
+      if (Math.abs(Math.abs(x) - 64) < 2.2) continue;
+      const top = cableY(x), bot = deckY(x);
+      [-1.62, 1.62].forEach(sz => {
+        const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, top - bot, 5), matConcrete);
+        rope.position.set(x, (top + bot) / 2, sz);
+        groups.p5.add(rope);
+      });
+    }
+    for (let x = -96; x <= 96; x += 6) {
+      const seg = new THREE.Mesh(new THREE.BoxGeometry(6.1, 0.85, 3.1), matOrange);
+      seg.position.set(x, deckY(x) - 0.45, 0);
+      groups.p5.add(seg);
+    }
+    const net = new THREE.Mesh(new THREE.PlaneGeometry(196, 5.2), matNet);
+    net.rotation.x = -Math.PI / 2;
+    net.position.set(0, 5.7, 0);
+    groups.props5.add(net);
+
+    const travelers = [-38, -80, 38, 80].map(tx => {
+      const tr = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.9, 2.6), matCrane);
+      tr.position.set(tx, deckY(tx) + 1.1, 0);
+      groups.props5.add(tr);
+      return tr;
+    });
+
+    // Phase 6: Roadway & Fort Point Arch
+    for (let x = -115; x <= 115; x += 6) {
+      const rd = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.25, 2.9), matRoad);
+      rd.position.set(x, deckY(x) + 0.08, 0);
+      groups.p6.add(rd);
+    }
+    const arch = new THREE.Mesh(new THREE.TorusGeometry(6.8, 0.35, 8, 24, Math.PI), matOrange);
+    arch.position.set(-106, 0.5, 0);
+    groups.p6.add(arch);
+
+    let currentPhase = 0;
+    let autoPlay = false;
+    let showLabels = true;
+    let autoTimer = null;
+    let targetCamPos = new THREE.Vector3(...MILESTONES[0].camPos);
+    let targetLookAt = new THREE.Vector3(...MILESTONES[0].target);
+
+    const btnWrap = document.getElementById('milestone-buttons');
+    MILESTONES.forEach((m, i) => {
+      const b = document.createElement('button');
+      b.className = 'ms-btn';
+      b.innerHTML = `<span class="yr">${m.year}</span><span class="nm">${m.short}</span>`;
+      b.onclick = () => { stopAuto(); setPhase(i); };
+      btnWrap.appendChild(b);
+    });
+
+    function setPhase(idx) {
+      currentPhase = idx;
+      const m = MILESTONES[idx];
+      document.getElementById('phase-date').textContent = m.date;
+      document.getElementById('phase-title').textContent = m.title;
+      document.getElementById('phase-desc').textContent = m.desc;
+      document.getElementById('phase-bullets').innerHTML = m.bullets.map(b => `<li>${b}</li>`).join('');
+      document.getElementById('photo-img').src = m.photo;
+      document.getElementById('photo-caption').textContent = m.caption;
+      document.getElementById('photo-credit').textContent = m.credit;
+
+      [...btnWrap.children].forEach((el, i) => el.classList.toggle('active', i === idx));
+
+      groups.p1.visible = idx >= 0;
+      groups.p2.visible = idx >= 1;
+      groups.p3.visible = idx >= 2;
+      groups.p4.visible = idx >= 3;
+      groups.p5.visible = idx >= 4;
+      groups.p6.visible = idx >= 5;
+
+      groups.props12.visible = idx === 0 || idx === 1;
+      groups.props3.visible = idx === 2;
+      groups.props4.visible = idx === 3;
+      groups.props5.visible = idx === 4;
+
+      targetCamPos.set(...m.camPos);
+      targetLookAt.set(...m.target);
+    }
+
+    function stopAuto() {
+      autoPlay = false;
+      clearInterval(autoTimer);
+      const btn = document.getElementById('autoplay-btn');
+      btn.textContent = 'Auto Play';
+      btn.classList.remove('playing');
+    }
+
+    document.getElementById('autoplay-btn').onclick = () => {
+      if (autoPlay) { stopAuto(); return; }
+      autoPlay = true;
+      const btn = document.getElementById('autoplay-btn');
+      btn.textContent = 'Pause Auto Play';
+      btn.classList.add('playing');
+      autoTimer = setInterval(() => setPhase((currentPhase + 1) % MILESTONES.length), 4500);
+    };
+
+    document.getElementById('toggle-labels-btn').onclick = (e) => {
+      showLabels = !showLabels;
+      e.target.textContent = `Labels: ${showLabels ? 'ON' : 'OFF'}`;
+      e.target.classList.toggle('active', showLabels);
+    };
+
+    const calloutsLayer = document.getElementById('callouts-layer');
+    function updateCallouts() {
+      calloutsLayer.innerHTML = '';
+      if (!showLabels) return;
+      MILESTONES[currentPhase].callouts.forEach(c => {
+        const v = new THREE.Vector3(...c.pos).project(camera);
+        if (v.z > 1) return;
+        const el = document.createElement('div');
+        el.className = 'callout';
+        el.textContent = c.text;
+        el.style.left = `${(v.x * 0.5 + 0.5) * innerWidth}px`;
+        el.style.top = `${(-v.y * 0.5 + 0.5) * innerHeight}px`;
+        calloutsLayer.appendChild(el);
+      });
+    }
+
+    setPhase(0);
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const t = clock.getElapsedTime();
+      camera.position.lerp(targetCamPos, 0.045);
+      controls.target.lerp(targetLookAt, 0.055);
+      controls.update();
+
+      barges.forEach((b, i) => { b.position.y = 0.25 + Math.sin(t * 2 + i) * 0.12; });
+      creepers.forEach((c, i) => { c.position.y = 14 + Math.sin(t * 0.9 + i) * 5.5; });
+      wheels.forEach((w, i) => {
+        const dir = i === 0 ? 1 : -1;
+        const x = dir * 92 * Math.sin(t * 0.55);
+        w.position.set(x, cableY(x) + 0.35, i === 0 ? -1.62 : 1.62);
+        w.rotation.z = t * 4 * dir;
+      });
+
+      updateCallouts();
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    addEventListener('resize', () => {
+      camera.aspect = innerWidth / innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(innerWidth, innerHeight);
+    });
+  </script>
+</body>
+</html>
