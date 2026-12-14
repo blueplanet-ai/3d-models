@@ -1,4 +1,4 @@
-# 3D Models
+# Blueprint Museum
 
 A growing digital museum of famous structures and machines, built in Blender and explorable in the browser. Every exhibit lets you turn the model, look inside it with an X-ray or cutaway view, and read the story behind it.
 

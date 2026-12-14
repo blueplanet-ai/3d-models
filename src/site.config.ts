@@ -1,6 +1,6 @@
 // Site-wide settings. Change the museum's name here and it updates everywhere.
 export const site = {
-  name: '3D Models',
+  name: 'Blueprint Museum',
   tagline: 'Interactive 3D models of great structures and machines',
   description:
     'A growing digital museum of bridges, aircraft, spacecraft and other landmarks of engineering, built in Blender and explorable in your browser. See inside every model.',
