@@ -75,4 +75,4 @@ blender -b golden_gate_bridge.blend --python-exit-code 1 -P scripts/render.py --
 This writes `renders/construction_sequence.mp4` (not tracked by git). Add `--scale 25` for a quick preview.
 
 ### Interactive web exhibit
-The site shows this model at [/models/golden-gate-bridge/](https://blueplanet-ai.github.io/3d-models/models/golden-gate-bridge/), with Explore, Inside and Timeline modes. To preview it, run `npm install` and `npm run dev` from the repository root. The Timeline mode reads `timeline.json`, so changes there show up without re-exporting.
+The site shows this model at [/models/golden-gate-bridge/](https://blueplanet-ai.github.io/blueprint-museum/models/golden-gate-bridge/), with Explore, Inside and Timeline modes. To preview it, run `npm install` and `npm run dev` from the repository root. The Timeline mode reads `timeline.json`, so changes there show up without re-exporting.

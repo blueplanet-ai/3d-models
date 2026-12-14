@@ -4,7 +4,7 @@ export const site = {
   tagline: 'Interactive 3D models of great structures and machines',
   description:
     'A growing digital museum of bridges, aircraft, spacecraft and other landmarks of engineering, built in Blender and explorable in your browser. See inside every model.',
-  github: 'https://github.com/blueplanet-ai/3d-models',
+  github: 'https://github.com/blueplanet-ai/blueprint-museum',
 };
 
 // Filters on the home page, in this order. A model's `category` must be one of these keys.
