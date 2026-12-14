@@ -2,7 +2,7 @@
 
 A 1:10 scale (`1 BU = 10 m`, Z-up) Blender replica of the Golden Gate Bridge set in a golden-hour San Francisco Bay environment, built for educational construction-history video production.
 
-![Golden Gate Bridge Opening Day](./renders/hero_opening_day.png)
+![Golden Gate Bridge Opening Day](./renders/hero_opening_day.jpg)
 
 ## Scene Organization
 
@@ -31,15 +31,52 @@ A 1:10 scale (`1 BU = 10 m`, Z-up) Blender replica of the Golden Gate Bridge set
 
 | Phase 3: Towers Rising & Creeper Cranes | Phase 5: Stiffening Truss & Safety Net |
 | :---: | :---: |
-| ![Phase 3 Towers](./renders/phase3_towers_creeper_cranes.png) | ![Phase 5 Truss](./renders/phase5_truss_safety_net.png) |
+| ![Phase 3 Towers](./renders/phase3_towers_creeper_cranes.jpg) | ![Phase 5 Truss](./renders/phase5_truss_safety_net.jpg) |
+
+## Files
+
+| Path | Purpose |
+| :--- | :--- |
+| [`golden_gate_bridge.blend`](./golden_gate_bridge.blend) | The model, materials, lights, and animation |
+| [`timeline.json`](./timeline.json) | Phases, pacing, visibility schedule, camera moves, and the web page's text. Read by both Blender and the web page |
+| [`scripts/setup_animation.py`](./scripts/setup_animation.py) | Rebuilds the animation in the `.blend` from `timeline.json`. Safe to rerun |
+| [`scripts/render.py`](./scripts/render.py) | Renders one still per phase, or the full video |
+| [`scripts/export_web.py`](./scripts/export_web.py) | Exports the model and machinery motion to `web/bridge.glb` |
+| [`web/index.html`](./web/index.html) | Interactive Three.js timeline using the exported model |
+| [`web/vendor/three/`](./web/vendor/three/) | Local copy of the Three.js 0.165.0 files the page uses ([MIT license](./web/vendor/three/LICENSE)) |
+
+Axes: +X is north (Marin), +Y is west (the ocean side), Z is up.
 
 ## Usage
 
-### Blender Scene & Animation Script
-1. Open `golden_gate_bridge.blend` in Blender 5.2+ (EEVEE).
-2. Press **Spacebar** in Camera View (`Cam_Timeline_Animated`) to preview the 24-second construction sequence, or click any Timeline marker to jump directly to a milestone.
-3. To customize pacing, FPS, or camera angles for voiceover narration, edit and run [`scripts/setup_animation.py`](./scripts/setup_animation.py) inside Blender's **Scripting** workspace.
-4. To render video, set Output Properties to **FFmpeg Video (MPEG-4 / H.264)** and press **Cmd + F12** (macOS) or **Ctrl + F12** (Windows/Linux).
+### Preview in Blender
+Open `golden_gate_bridge.blend` in Blender 5.2+ (EEVEE) and press **Spacebar** in Camera View (`Cam_Timeline_Animated`) to play the 24-second sequence. Timeline markers jump to each milestone.
 
-### Interactive Three.js Web Timeline
-Open [`web/index.html`](./web/index.html) via a local server (for example, `python3 -m http.server 8000` from `golden-gate-bridge/`, then visit `http://localhost:8000/web/`) to explore the clickable 7-phase timeline, Auto Play mode, 3D callout labels, and phase preview images.
+### Change the pacing, schedule, or camera
+Edit `timeline.json`:
+
+- `phases[].frames` sets how long a phase lasts. Everything in that phase stretches to match and later phases shift along, which makes it easy to fit narration.
+- `visibility`, `camera.keys[].frame`, `phases[].start`, and `phases[].still` use the original 1–720 frame numbers. Leave them alone when you change `frames`.
+- `fps` changes playback speed only.
+
+Then rebuild from `golden-gate-bridge/`, in this order. On macOS, `blender` is `/Applications/Blender.app/Contents/MacOS/Blender`.
+
+```sh
+blender -b golden_gate_bridge.blend --python-exit-code 1 -P scripts/setup_animation.py -- --save
+blender -b golden_gate_bridge.blend --python-exit-code 1 -P scripts/render.py
+blender -b golden_gate_bridge.blend --python-exit-code 1 -P scripts/export_web.py
+```
+
+You can also run `setup_animation.py` from Blender's **Scripting** workspace and save the file yourself.
+
+### Render the video
+```sh
+blender -b golden_gate_bridge.blend --python-exit-code 1 -P scripts/render.py -- --video
+```
+This writes `renders/construction_sequence.mp4` (not tracked by git). Add `--scale 25` for a quick preview.
+
+### Interactive web timeline
+```sh
+python3 -m http.server 8000
+```
+Run this from `golden-gate-bridge/`, then open <http://localhost:8000/web/>. Click a milestone to play that phase, use Auto Play to run through all seven, and drag or scroll to look around. Everything is served locally, so it works offline.
