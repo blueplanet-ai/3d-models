@@ -1,4 +1,4 @@
-# Blender Models
+# 3D Interactive Models
 
 A collection of detailed 3D Blender scenes and animated historical models.
 
