@@ -1,0 +1,61 @@
+---
+import '../styles/global.css';
+import { site } from '../site.config';
+
+interface Props {
+  title?: string;
+  description?: string;
+  image?: string; // path under the site's base, e.g. models/x/renders/hero.jpg
+  header?: 'overlay' | 'bordered' | 'plain';
+}
+const { title, description = site.description, image, header = 'plain' } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const fullTitle = title ? `${title} · ${site.name}` : `${site.name}: ${site.tagline}`;
+const imageUrl = image ? new URL(base + image, Astro.site).href : undefined;
+const path = Astro.url.pathname;
+const nav = [
+  { href: base, label: 'Collection' },
+  { href: `${base}timeline/`, label: 'Through time' },
+  { href: `${base}about/`, label: 'About' },
+];
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={new URL(path, Astro.site)} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={site.name} />
+    <meta property="og:title" content={title ?? site.name} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={new URL(path, Astro.site)} />
+    {imageUrl && <meta property="og:image" content={imageUrl} />}
+    <meta name="twitter:card" content={imageUrl ? 'summary_large_image' : 'summary'} />
+    <link rel="icon" href={`${base}favicon.svg`} type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <header class:list={['site-header', header]}>
+      <div class="wrap">
+        <a class="brand" href={base}>{site.name}</a>
+        <nav class="site-nav" aria-label="Main">
+          {nav.map(n => <a href={n.href} aria-current={path === n.href ? 'page' : undefined}>{n.label}</a>)}
+        </nav>
+      </div>
+    </header>
+    <main>
+      <slot />
+    </main>
+    <footer class="site-footer">
+      <div class="wrap">
+        <span>{site.name} · Models built in Blender, free to explore</span>
+        <span><a href={`${base}about/`}>About</a> · <a href={site.github}>Source on GitHub</a></span>
+      </div>
+    </footer>
+  </body>
+</html>

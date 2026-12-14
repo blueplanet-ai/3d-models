@@ -1,0 +1,20 @@
+---
+import { categories } from '../site.config';
+import { type Model, assetUrl, pageUrl, statusLabel } from '../lib/models';
+import Silhouette from './Silhouette.astro';
+
+interface Props { model: Model }
+const { model } = Astro.props;
+const d = model.data;
+const open = d.status === 'published';
+const badges = [d.parts.length && 'Inside view', d.timeline && 'Timeline'].filter(Boolean);
+const Tag = open ? 'a' : 'div';
+---
+<Tag class:list={['card', { upcoming: !open }]} href={open ? pageUrl(model) : undefined} data-category={d.category}>
+  {d.card ? <img src={assetUrl(model, `renders/${d.card}`)} alt="" loading="lazy" /> : <div class="placeholder"><Silhouette category={d.category} slug={model.id} /></div>}
+  <div class="body">
+    <div class="meta">{categories[d.category as keyof typeof categories]} · {d.year}</div>
+    <h3>{d.title}</h3>
+    {open ? <div class="badges">{badges.map(b => <span class="badge">{b}</span>)}</div> : <div class="status">{statusLabel[d.status]}</div>}
+  </div>
+</Tag>

@@ -1,0 +1,77 @@
+---
+import Base from '../layouts/Base.astro';
+import ModelCard from '../components/ModelCard.astro';
+import TimeStrip from '../components/TimeStrip.astro';
+import { categories, site } from '../site.config';
+import { getModels, assetPath, assetUrl, pageUrl, base } from '../lib/models';
+
+const models = await getModels();
+const featured = models.find(m => m.data.status === 'published' && m.data.hero);
+const used = new Set(models.map(m => m.data.category));
+const filters = Object.entries(categories).filter(([key]) => used.has(key));
+---
+<Base header="overlay" image={featured && assetPath(featured, `renders/${featured.data.hero}`)}>
+  {featured && (
+    <section class="hero">
+      <img src={assetUrl(featured, `renders/${featured.data.hero}`)} alt={`${featured.data.title} model`} />
+      <div class="shade"></div>
+      <div class="wrap copy">
+        <div class="kicker">Latest exhibit · Live 3D</div>
+        <h1>The {featured.data.title}</h1>
+        <p>{featured.data.summary}</p>
+        <div class="actions">
+          <a class="btn btn-primary" href={pageUrl(featured)}>Explore the model</a>
+          <a class="btn btn-ghost" href="#collection">Browse the collection</a>
+        </div>
+      </div>
+    </section>
+  )}
+
+  <section class="wrap section" id="collection">
+    <div class="head">
+      <div>
+        <h2>The collection</h2>
+        <p class="lead">{site.description}</p>
+      </div>
+      <div class="filters" role="group" aria-label="Filter by category">
+        <button class="chip" aria-pressed="true" data-filter="all">All</button>
+        {filters.map(([key, label]) => <button class="chip" aria-pressed="false" data-filter={key}>{label}</button>)}
+      </div>
+    </div>
+    <div class="grid" id="cards">
+      {models.map(m => <ModelCard model={m} />)}
+    </div>
+  </section>
+
+  <section class="wrap section">
+    <div class="head"><h2>Through time</h2><a href={`${base}timeline/`}>See the full timeline →</a></div>
+    <TimeStrip models={models} />
+  </section>
+</Base>
+
+<script>
+  const buttons = [...document.querySelectorAll<HTMLButtonElement>('[data-filter]')];
+  const cards = [...document.querySelectorAll<HTMLElement>('#cards [data-category]')];
+  for (const b of buttons) {
+    b.addEventListener('click', () => {
+      const f = b.dataset.filter;
+      buttons.forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+      cards.forEach(c => { c.hidden = f !== 'all' && c.dataset.category !== f; });
+    });
+  }
+</script>
+
+<style>
+  .hero { position: relative; height: min(78vh, 680px); min-height: 480px; overflow: hidden; }
+  .hero img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .shade { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(13,15,20,.92) 0%, rgba(13,15,20,.55) 45%, rgba(13,15,20,.05) 80%), linear-gradient(0deg, rgba(13,15,20,1) 0%, rgba(13,15,20,0) 25%), linear-gradient(180deg, rgba(13,15,20,.7) 0%, rgba(13,15,20,0) 20%); }
+  .copy { position: relative; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; padding-bottom: 64px; }
+  .hero h1 { font-size: clamp(40px, 6vw, 68px); max-width: 680px; margin: 14px 0; line-height: 1.02; }
+  .hero p { font-size: 18px; color: #d6d2c8; max-width: 520px; margin: 0 0 26px; }
+  .actions { display: flex; gap: 14px; flex-wrap: wrap; }
+  .section { padding-top: 64px; }
+  .head { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 20px; margin-bottom: 28px; }
+  .head h2 { font-size: 40px; }
+  .lead { margin: 10px 0 0; color: var(--muted); max-width: 620px; }
+  .filters { display: flex; gap: 10px; flex-wrap: wrap; }
+</style>

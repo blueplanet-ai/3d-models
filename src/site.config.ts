@@ -1,0 +1,20 @@
+// Site-wide settings. Change the museum's name here and it updates everywhere.
+export const site = {
+  name: 'Blueprint Museum',
+  tagline: 'Interactive 3D models of great structures and machines',
+  description:
+    'A growing digital museum of bridges, aircraft, spacecraft and other landmarks of engineering, built in Blender and explorable in your browser. See inside every model.',
+  github: 'https://github.com/blueplanet-ai/blueprint-museum',
+};
+
+// Filters on the home page, in this order. A model's `category` must be one of these keys.
+export const categories = {
+  landmarks: 'Landmarks',
+  aircraft: 'Aircraft',
+  spacecraft: 'Spacecraft',
+  vehicles: 'Vehicles',
+  robots: 'Robots',
+  scifi: 'Sci-fi',
+} as const;
+
+export type Category = keyof typeof categories;

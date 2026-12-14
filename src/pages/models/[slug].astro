@@ -1,0 +1,257 @@
+---
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import { categories } from '../../site.config';
+import { getModels, assetPath, assetUrl, pageUrl, base, type Model } from '../../lib/models';
+
+export async function getStaticPaths() {
+  const models = await getModels();
+  const open = models.filter(m => m.data.status === 'published');
+  return open.map((model, i) => ({ params: { slug: model.id }, props: { model, next: open[i + 1] ?? models.find(m => m.data.status !== 'published') } }));
+}
+
+interface Props { model: Model; next?: Model }
+const { model, next } = Astro.props;
+const d = model.data;
+const { Content } = await render(model);
+const category = categories[d.category as keyof typeof categories];
+const config = {
+  model: d.model ? assetUrl(model, d.model) : '',
+  assetBase: assetUrl(model, ''),
+  timeline: d.timeline,
+  environment: d.environment,
+  view: d.view,
+  hide: d.hide,
+  insideHide: d.insideHide,
+  cutAxis: d.cutAxis,
+  parts: d.parts,
+  hotspots: d.hotspots,
+};
+const repoFolder = `https://github.com/blueplanet-ai/blueprint-museum/tree/main/models/${model.id}`;
+---
+<Base title={d.title} description={d.summary} image={d.hero && assetPath(model, `renders/${d.hero}`)} header="bordered">
+  <div class="wrap exhibit-top">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href={base}>Collection</a> / {category} / <span>{d.title}</span></nav>
+    <div class="title-row">
+      <div>
+        <div class="kicker">{category}{d.place && ` · ${d.place}`} · {d.year}</div>
+        <h1>{d.title}</h1>
+      </div>
+      {d.model && (
+        <div class="modes" role="tablist" aria-label="Viewer mode">
+          <button role="tab" data-mode="explore" aria-selected="true">Explore</button>
+          {d.parts.length > 0 && <button role="tab" data-mode="inside" aria-selected="false">Inside</button>}
+          {d.timeline && <button role="tab" data-mode="timeline" aria-selected="false">Timeline</button>}
+        </div>
+      )}
+    </div>
+  </div>
+
+  {d.model && (
+    <section class="wrap viewer" id="viewer" data-viewer={JSON.stringify(config)}>
+      <div class="shell" data-viewer-shell>
+        <div class="stage" data-stage>
+          {d.hero && <img class="poster" src={assetUrl(model, `renders/${d.hero}`)} alt="" />}
+          <div class="labels" data-labels></div>
+          <div class="status" data-status role="status">Loading the model…</div>
+          <div class="stage-tools">
+            <button data-reset aria-label="Reset view" title="Reset view"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4" /></svg></button>
+            <button data-fullscreen aria-label="Full screen" title="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg></button>
+          </div>
+          <p class="hint">Drag to turn · Scroll or pinch to zoom · Right-drag to pan</p>
+        </div>
+
+        <aside class="panel">
+          <div data-panel="explore">
+            <h2 class="panel-title">Points of interest</h2>
+            <ol class="list">
+              {d.hotspots.map((h, i) => <li><button data-hotspot aria-pressed="false"><span class="num">{i + 1}</span>{h.label}</button></li>)}
+            </ol>
+            <div class="note" data-hotspot-note hidden><h3></h3><p></p></div>
+            {d.hotspots.length === 0 && <p class="muted">Drag the model to look around.</p>}
+          </div>
+
+          {d.parts.length > 0 && (
+            <div data-panel="inside" hidden>
+              <h2 class="panel-title">Parts guide</h2>
+              <div class="seg" role="group" aria-label="Inside view style">
+                <button data-style="xray" aria-pressed="true">X-ray</button>
+                <button data-style="cutaway" aria-pressed="false">Cutaway</button>
+              </div>
+              <label class="slider" data-style-control="xray">Glass strength <input type="range" min="5" max="90" value="35" data-opacity /></label>
+              <label class="slider" data-style-control="cutaway" hidden>Cut position <input type="range" min="0" max="100" value="50" data-cut /></label>
+              <ol class="list parts">
+                {d.parts.map(p => <li><button data-part aria-pressed="false"><b>{p.name}</b>{p.note && <span>{p.note}</span>}</button></li>)}
+              </ol>
+            </div>
+          )}
+
+          {d.timeline && (
+            <div data-panel="timeline" hidden>
+              <div class="phase-date" data-phase-date></div>
+              <h2 class="phase-title" data-phase-title></h2>
+              <p class="phase-desc" data-phase-desc></p>
+              <ul class="phase-bullets" data-phase-bullets></ul>
+              <figure class="phase-fig"><img data-phase-img alt="" /><figcaption data-phase-caption></figcaption></figure>
+            </div>
+          )}
+        </aside>
+      </div>
+      {d.timeline && (
+        <div class="timeline-bar" data-panel="timeline" hidden>
+          <div class="milestones" data-milestones></div>
+          <div class="tl-controls">
+            <button class="btn btn-primary small" data-autoplay aria-pressed="false">Play all phases</button>
+            <button class="chip" data-labels-toggle aria-pressed="true">Labels</button>
+          </div>
+        </div>
+      )}
+    </section>
+  )}
+
+  {d.specs.length > 0 && (
+    <section class="wrap block">
+      <h2>At a glance</h2>
+      <dl class="specs">
+        {d.specs.map(s => <div><dt>{s.label}</dt><dd>{s.value}</dd></div>)}
+      </dl>
+    </section>
+  )}
+
+  <section class="wrap block story-row">
+    <article class="story"><Content /></article>
+    {d.facts.length > 0 && (
+      <aside class="facts">
+        <h2>Interesting facts</h2>
+        <ul>{d.facts.map(f => <li>{f}</li>)}</ul>
+      </aside>
+    )}
+  </section>
+
+  <section class="wrap block small-print">
+    {d.sources.length > 0 && (
+      <div>
+        <h2>Sources</h2>
+        <ul>{d.sources.map(s => <li><a href={s.url}>{s.title}</a></li>)}</ul>
+      </div>
+    )}
+    <div>
+      <h2>About this model</h2>
+      <ul>
+        {d.scale && <li>Scale {d.scale}, built in Blender</li>}
+        {d.downloads && <li><a href={repoFolder}>Blender file and scripts on GitHub</a></li>}
+        {d.downloads && d.model && <li><a href={assetUrl(model, d.model)} download>Download the web model (.glb)</a></li>}
+      </ul>
+    </div>
+    {next && (
+      <div>
+        <h2>Next in the collection</h2>
+        {next.data.status === 'published' ? <a href={pageUrl(next)}>{next.data.title} →</a> : <p>{next.data.title}, {next.data.status === 'workshop' ? 'in the workshop' : 'planned'}</p>}
+      </div>
+    )}
+  </section>
+</Base>
+
+<script>
+  import { createViewer } from '../../scripts/viewer/viewer';
+  const root = document.querySelector<HTMLElement>('[data-viewer]');
+  if (root) {
+    const status = root.querySelector<HTMLElement>('[data-status]')!;
+    const webgl = (() => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } })();
+    // The mode tabs sit above the viewer section, so the viewer works on the whole page.
+    if (!webgl) {
+      status.textContent = 'This browser cannot show 3D graphics. The pictures and story below still work.';
+    } else {
+      createViewer(document.querySelector('main')!, JSON.parse(root.dataset.viewer!)).catch(err => {
+        console.error(err);
+        status.textContent = `The 3D model could not be loaded (${err.message}). Try reloading the page.`;
+      });
+    }
+  }
+</script>
+
+<style>
+  .exhibit-top { padding-top: 24px; }
+  .crumbs { font-size: 14px; color: var(--faint); margin-bottom: 20px; }
+  .crumbs a { color: var(--faint); }
+  .crumbs span { color: #f5f3ee; }
+  .title-row { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 16px; margin-bottom: 18px; }
+  .title-row h1 { font-size: clamp(36px, 5vw, 52px); margin-top: 8px; }
+  .modes { display: flex; background: var(--surface); border-radius: 999px; padding: 4px; gap: 4px; }
+  .modes button { background: transparent; color: #d6d2c8; border: 0; border-radius: 999px; padding: 10px 18px; font: 500 14px var(--sans); cursor: pointer; }
+  .modes button[aria-selected="true"] { background: var(--accent); color: #fff; font-weight: 600; }
+
+  .shell { display: flex; flex-wrap: wrap; gap: 20px; }
+  .shell:fullscreen { background: var(--bg); padding: 16px; }
+  .shell:fullscreen .stage { height: auto; flex-basis: 70%; }
+  .stage { flex: 999 1 620px; min-width: 0; position: relative; height: clamp(380px, 62vh, 640px); border-radius: 18px; overflow: hidden; background: #0f1118; border: 1px solid var(--line); }
+  .stage :global(canvas.gl) { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  .poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: brightness(.55); }
+  .status { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: rgba(13,15,20,.88); border: 1px solid var(--line-2); border-radius: 12px; padding: 14px 18px; font-size: 14px; max-width: min(420px, calc(100% - 32px)); text-align: center; }
+  .status[hidden] { display: none; }
+  .labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .labels :global(.marker) { position: absolute; left: 0; top: 0; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; border: 2px solid #fff; background: var(--accent); color: #fff; font: 600 13px var(--sans); cursor: pointer; pointer-events: auto; box-shadow: 0 4px 14px rgba(0,0,0,.5); }
+  .labels :global(.tag), .labels :global(.callout) { position: absolute; left: 0; top: 0; translate: -50% calc(-100% - 10px); white-space: nowrap; background: rgba(13,15,20,.9); border: 1px solid var(--accent); color: #fff; font: 600 12px var(--sans); padding: 5px 9px; border-radius: 7px; }
+  .stage-tools { position: absolute; right: 12px; top: 12px; display: flex; gap: 8px; }
+  .stage-tools button { width: 44px; height: 44px; border-radius: 10px; border: 1px solid var(--line-2); background: rgba(13,15,20,.8); color: #fff; cursor: pointer; display: grid; place-items: center; }
+  .stage-tools svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .hint { position: absolute; left: 14px; bottom: 10px; margin: 0; font-size: 12px; color: #d6d2c8; text-shadow: 0 1px 3px #000; pointer-events: none; }
+
+  .panel { flex: 1 1 300px; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 20px; max-height: clamp(380px, 62vh, 640px); overflow-y: auto; }
+  .panel-title { font: 600 13px var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--faint); margin-bottom: 14px; }
+  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .list button { width: 100%; text-align: left; display: flex; gap: 10px; align-items: flex-start; background: transparent; border: 1px solid #2e313a; color: #d6d2c8; border-radius: 10px; padding: 11px 13px; font: 15px/1.4 var(--sans); cursor: pointer; }
+  .list button:hover { border-color: #55596a; color: #fff; }
+  .list button[aria-pressed="true"] { background: rgba(232,96,60,.16); border-color: var(--accent); color: #fff; }
+  .num { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; font-size: 12px; font-weight: 600; }
+  .parts button { flex-direction: column; gap: 2px; }
+  .parts button span { display: none; font-size: 13px; color: #f0c8b4; }
+  .parts button[aria-pressed="true"] span { display: block; }
+  .note { margin-top: 16px; background: var(--surface-2); border-radius: 12px; padding: 14px 16px; }
+  .note h3 { font: 600 16px var(--sans); margin-bottom: 6px; }
+  .note p { margin: 0; font-size: 14px; color: #d6d2c8; }
+  .muted { color: var(--faint); font-size: 14px; }
+  .seg { display: flex; gap: 4px; background: var(--surface-2); border-radius: 10px; padding: 4px; margin-bottom: 12px; }
+  .seg button { flex: 1; border: 0; border-radius: 8px; padding: 10px; background: transparent; color: #d6d2c8; font: 500 14px var(--sans); cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: #2b2f39; color: #fff; }
+  .slider { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--muted); margin-bottom: 16px; }
+  .slider[hidden] { display: none; }
+  .slider input { accent-color: var(--accent); width: 100%; }
+
+  .phase-date { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #fed7aa; background: rgba(192,54,44,.45); border: 1px solid rgba(251,146,60,.4); border-radius: 999px; padding: 3px 9px; margin-bottom: 8px; }
+  .phase-title { font-size: 22px; margin-bottom: 8px; }
+  .phase-desc { font-size: 14px; color: #cbd5e1; margin: 0 0 8px; }
+  .phase-bullets { font-size: 13px; color: #e2e8f0; padding-left: 18px; margin: 0 0 12px; }
+  .phase-fig { margin: 0; }
+  .phase-fig img { border-radius: 10px; aspect-ratio: 16 / 9; object-fit: cover; width: 100%; }
+  .phase-fig figcaption { font-size: 12px; color: var(--faint); margin-top: 6px; }
+  .timeline-bar { margin-top: 14px; display: flex; flex-direction: column; gap: 12px; }
+  .timeline-bar[hidden] { display: none; }
+  .milestones { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 6px; }
+  .milestones :global(.milestone) { text-align: left; display: flex; flex-direction: column; gap: 2px; background: var(--surface); border: 1px solid var(--line-2); color: #f5f3ee; border-radius: 10px; padding: 9px 11px; cursor: pointer; font-family: var(--sans); }
+  .milestones :global(.milestone[aria-pressed="true"]) { background: rgba(232,96,60,.2); border-color: var(--accent); }
+  .milestones :global(.yr) { font-size: 11px; font-weight: 700; color: var(--accent-soft); }
+  .milestones :global(.nm) { font-size: 13px; }
+  .tl-controls { display: flex; gap: 10px; flex-wrap: wrap; }
+  .small { padding: 10px 18px; font-size: 14px; }
+
+  .block { padding-top: 56px; }
+  .block h2 { font-size: 30px; margin-bottom: 18px; }
+  .specs { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; margin: 0; }
+  .specs div { background: var(--surface-2); padding: 16px 20px; }
+  .specs dt { font-size: 13px; color: var(--faint); }
+  .specs dd { margin: 4px 0 0; font-size: 22px; color: #fff; }
+  .story-row { display: flex; flex-wrap: wrap; gap: 48px; }
+  .story { flex: 3 1 520px; min-width: 0; font-size: 17px; line-height: 1.75; color: #d6d2c8; }
+  .story :global(h2) { margin: 0 0 14px; }
+  .story :global(h2:not(:first-child)) { margin-top: 40px; }
+  .story :global(p) { margin: 0 0 16px; }
+  .story :global(strong) { color: #fff; font-weight: 600; }
+  .facts { flex: 2 1 320px; }
+  .facts ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+  .facts li { background: var(--surface); border-radius: 12px; padding: 16px 18px; font-size: 15px; line-height: 1.55; color: #d6d2c8; }
+  .small-print { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 32px; font-size: 14px; color: var(--muted); }
+  .small-print h2 { font: 600 13px var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--faint); margin-bottom: 10px; }
+  .small-print ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+  .small-print p { margin: 0; }
+</style>

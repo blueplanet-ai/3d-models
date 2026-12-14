@@ -1,0 +1,55 @@
+---
+# Copy this folder with `npm run new-model -- <slug> "<Title>"`, then fill this in.
+# The folder name is the page URL: models/<slug>/ becomes /models/<slug>/.
+title: New model
+category: landmarks # landmarks, aircraft, spacecraft, vehicles, robots or scifi (see src/site.config.ts)
+status: planned # planned -> workshop -> published (only published models get a page)
+year: "1900"
+sortYear: 1900 # for the Through time line; negative for BC
+place: City, Country
+summary: One or two sentences for the home page card and link previews.
+
+# Files. Images live in renders/, the web model in web/ (written by scripts/export_web.py).
+card: card.jpg # 4:3 studio render for the home page
+hero: hero.jpg # wide render for the page header and link previews
+model: model.glb
+timeline: false # true to add a Timeline mode from timeline.json (see the Golden Gate Bridge)
+scale: "1:10"
+environment: studio # studio, or bay (sky and water)
+# view: { position: [30, 12, 40], target: [0, 5, 0] } # starting camera; default: fit the whole model
+hide: [] # object-name prefixes hidden in Explore and Inside, e.g. [Prop_]
+insideHide: [] # also hidden in Inside, e.g. scenery: [Env_]
+
+specs:
+  - { label: Height, value: "100 m" }
+
+# The Inside mode's parts list. `match` lists the Blender object-name prefixes in each part.
+parts:
+  - name: Outer shell
+    note: What this part does, in one sentence.
+    match: [Shell_]
+  - name: Engine
+    note: What this part does, in one sentence.
+    match: [System_Engine_]
+
+# Numbered points of interest in Explore mode, each tied to one Blender object.
+hotspots:
+  - label: Engine
+    object: System_Engine_Main
+    text: One or two sentences about this feature.
+
+facts:
+  - A short, surprising fact.
+
+sources:
+  - title: Where the facts came from
+    url: https://example.org/
+---
+
+## History
+
+Write the story in your own words.
+
+## How it works
+
+Explain the parts, and point readers to the **Inside** view.

@@ -1,0 +1,15 @@
+---
+// Simple line drawings for models that don't have a render yet.
+interface Props { category: string; slug: string }
+const { category, slug } = Astro.props;
+const shapes: Record<string, string> = {
+  spacecraft: 'M10 50 L40 38 L150 38 L185 46 L190 50 L185 54 L150 62 L40 62 Z M60 38 L90 14 L110 14 L100 38 M60 62 L90 86 L110 86 L100 62',
+  rocket: 'M100 6 C112 20 114 34 114 50 L114 96 L86 96 L86 50 C86 34 88 20 100 6 Z M86 70 L70 96 M114 70 L130 96 M76 40 L76 96 M124 40 L124 96',
+  aircraft: 'M15 50 C15 43 30 41 50 41 L175 43 C188 44 192 49 192 50 C192 51 188 56 175 57 L50 59 C30 59 15 57 15 50 Z M85 43 L115 8 L130 8 L118 43 M85 57 L115 92 L130 92 L118 57 M22 43 L14 22 L28 22 L40 42',
+  pyramid: 'M20 96 L100 10 L180 96 Z M100 10 L122 96',
+  tower: 'M100 4 L100 14 M92 14 L108 14 L120 60 L80 60 Z M80 60 L60 98 M120 60 L140 98 M74 74 L126 74 M70 98 C80 82 120 82 130 98',
+  default: 'M40 80 L100 20 L160 80 Z',
+};
+const key = slug.includes('pyramid') ? 'pyramid' : slug.includes('eiffel') ? 'tower' : slug.includes('artemis') || slug.includes('rocket') ? 'rocket' : category in shapes ? category : 'default';
+---
+<svg width="200" height="100" viewBox="0 0 200 100" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d={shapes[key]} /></svg>

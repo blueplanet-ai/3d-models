@@ -1,0 +1,47 @@
+---
+import Base from '../layouts/Base.astro';
+import { categories } from '../site.config';
+import { getModels, pageUrl, statusLabel } from '../lib/models';
+
+const models = (await getModels()).sort((a, b) => a.data.sortYear - b.data.sortYear);
+---
+<Base title="Through time" header="bordered" description="Every model in the collection, placed on one line through history.">
+  <section class="wrap page">
+    <div class="kicker">Through time</div>
+    <h1>From the pyramids to the Moon</h1>
+    <p class="lead">Every model in the collection on one line through history. Open exhibits are highlighted.</p>
+    <ol class="line">
+      {models.map(m => {
+        const open = m.data.status === 'published';
+        return (
+          <li class:list={{ open }}>
+            <div class="yr">{m.data.year}</div>
+            <div class="entry">
+              <div class="meta">{categories[m.data.category as keyof typeof categories]}{m.data.place && ` · ${m.data.place}`}</div>
+              <h2>{open ? <a href={pageUrl(m)}>{m.data.title}</a> : m.data.title}</h2>
+              <p>{m.data.summary}</p>
+              {!open && <div class="status">{statusLabel[m.data.status]}</div>}
+            </div>
+          </li>
+        );
+      })}
+    </ol>
+  </section>
+</Base>
+<style>
+  .page { padding-top: 56px; }
+  h1 { font-size: clamp(36px, 5vw, 56px); margin: 12px 0; }
+  .lead { color: var(--muted); font-size: 18px; max-width: 620px; margin: 0 0 48px; }
+  .line { list-style: none; margin: 0; padding: 0 0 0 4px; border-left: 2px solid #2e313a; }
+  li { display: grid; grid-template-columns: 140px 1fr; gap: 24px; padding: 0 0 40px 28px; position: relative; }
+  li::before { content: ''; position: absolute; left: -9px; top: 4px; width: 16px; height: 16px; border-radius: 50%; background: #3a3d45; }
+  li.open::before { background: var(--accent); }
+  .yr { color: var(--faint); font-size: 15px; padding-top: 2px; }
+  li.open .yr { color: var(--accent-soft); }
+  .meta { font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--faint); }
+  h2 { font-size: 28px; margin: 6px 0 8px; }
+  h2 a { color: #fff; }
+  p { margin: 0; color: #d6d2c8; max-width: 640px; }
+  .status { margin-top: 8px; font-size: 13px; color: var(--faint); }
+  @media (max-width: 600px) { li { grid-template-columns: 1fr; gap: 4px; } }
+</style>

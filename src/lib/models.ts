@@ -1,0 +1,22 @@
+import { getCollection, type CollectionEntry } from 'astro:content';
+
+export type Model = CollectionEntry<'models'>;
+
+const statusOrder = { published: 0, workshop: 1, planned: 2 } as const;
+
+/** Published exhibits first (newest first), then models in the workshop, then planned ones. */
+export async function getModels(): Promise<Model[]> {
+  const all = await getCollection('models');
+  return all.sort(
+    (a, b) => statusOrder[a.data.status] - statusOrder[b.data.status] || b.data.sortYear - a.data.sortYear,
+  );
+}
+
+export const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+
+/** Site path (under base) of a file the asset step copied to public/models/<slug>/. */
+export const assetPath = (m: Model, file: string) => `models/${m.id}/${file}`;
+export const assetUrl = (m: Model, file: string) => base + assetPath(m, file);
+export const pageUrl = (m: Model) => `${base}models/${m.id}/`;
+
+export const statusLabel = { published: 'Open', workshop: 'In the workshop', planned: 'Planned' } as const;
