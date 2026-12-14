@@ -1,0 +1,363 @@
+{
+  "fps": 30,
+  "phases": [
+    {
+      "marker": "P1_1933_Trestle_Piers",
+      "start": 1,
+      "frames": 90,
+      "still": 60,
+      "year": "1933",
+      "short": "Trestle & Pier",
+      "date": "Jan – Dec 1933",
+      "title": "1. South Access Trestle & North Pier",
+      "desc": "Construction began January 5, 1933. Engineers built a 1,100-foot wooden access trestle from the San Francisco shore into the turbulent strait while excavating the Marin (North) Pier.",
+      "bullets": [
+        "Derrick barges battled 7.5-knot tides and heavy swells",
+        "North Pier founded on solid bedrock near Marin shore",
+        "Access trestle carried concrete, steel, and workers to the South Pier site"
+      ],
+      "image": "renders/phase1_trestle_piers.jpg",
+      "caption": "South access trestle and derrick barges at the South Pier site.",
+      "view": {
+        "position": [-92, 16, 42],
+        "target": [-62, 2, 0]
+      },
+      "callouts": [
+        {
+          "text": "South Access Trestle (1,100 ft)",
+          "object": "Prop_Access_Trestle_South",
+          "pos": [-84, 2.2, 0]
+        },
+        {
+          "text": "Derrick Barges",
+          "object": "Prop_Derrick_Barge_South_East_Hull",
+          "pos": [0, 5.6, 0]
+        }
+      ]
+    },
+    {
+      "marker": "P2_1934_Fender_Anchorages",
+      "start": 91,
+      "frames": 90,
+      "still": 170,
+      "year": "1934",
+      "short": "Fender & Anchorages",
+      "date": "Jan – Dec 1934",
+      "title": "2. Elliptical Fender, South Pier & Anchorages",
+      "desc": "To shield the open-water South Pier, crews cast a massive 27.5-foot-thick concrete elliptical fender wall, then poured the South Pier, concrete pylons, and 60,000-ton anchorages.",
+      "bullets": [
+        "Elliptical fender acted as a permanent cofferdam and ship bumper",
+        "Concrete anchorages hold 63 million pounds of cable pull each",
+        "Art Deco concrete pylons frame the transition to the approaches"
+      ],
+      "image": "renders/phase2_fender_anchorages.jpg",
+      "caption": "South Pier inside its elliptical fender, with derrick barges alongside.",
+      "view": {
+        "position": [-90, 22, 54],
+        "target": [-45, 4, 0]
+      },
+      "callouts": [
+        {
+          "text": "Elliptical Concrete Fender",
+          "object": "Pier_South_Elliptical_Fender",
+          "pos": [-64, 1.6, 4.7]
+        },
+        {
+          "text": "South Anchorage Housing",
+          "object": "Anchorage_South_Housing",
+          "pos": [-104, 6.6, 0]
+        }
+      ]
+    },
+    {
+      "marker": "P3_1935_Towers_Rise",
+      "start": 181,
+      "frames": 140,
+      "still": 300,
+      "year": "1933–35",
+      "short": "Towers Rise",
+      "date": "Nov 1933 – Jun 1935",
+      "title": "3. Art Deco Steel Towers & Creeper Cranes",
+      "desc": "Dual creeper derricks climbed each tower as cellular steel tiers were riveted into place, rising 746 feet above San Francisco Bay.",
+      "bullets": [
+        "600,000+ field-driven rivets per tower",
+        "Stepped Art Deco setbacks reduce weight and wind load",
+        "North Tower finished first; South Tower topped out June 1935"
+      ],
+      "image": "renders/phase3_towers_creeper_cranes.jpg",
+      "caption": "South Tower near full height, with its creeper crane on top.",
+      "view": {
+        "position": [-32, 18, 44],
+        "target": [-64, 13, 0]
+      },
+      "callouts": [
+        {
+          "text": "Climbing Creeper Crane",
+          "object": "Prop_Creeper_Crane_South",
+          "pos": [0, 4.4, 0]
+        },
+        {
+          "text": "746 ft Art Deco Towers",
+          "object": "Tower_South_05_Tier4_Crown",
+          "pos": [-64, 13, 2.2]
+        }
+      ]
+    },
+    {
+      "marker": "P4_1935-36_Cable_Spinning",
+      "start": 321,
+      "frames": 110,
+      "still": 402,
+      "year": "1935–36",
+      "short": "Cable Spinning",
+      "date": "Oct 1935 – May 1936",
+      "title": "4. Temporary Catwalks & Aerial Cable Spinning",
+      "desc": "Two timber-and-wire catwalks spanned the strait while motorized spinning wheels shuttled back and forth, weaving 27,572 galvanized wires into each 36.4-inch main cable.",
+      "bullets": [
+        "80,000 miles of wire spun in just 6 months and 9 days",
+        "Hydraulic compactors squeezed wire bundles into solid cylinders",
+        "Dual catwalks gave crews access across the 4,200-foot main span"
+      ],
+      "image": "renders/phase4_cable_spinning.jpg",
+      "caption": "Catwalks and main cables at midspan during cable spinning.",
+      "view": {
+        "position": [10, 22, 50],
+        "target": [0, 14, 0]
+      },
+      "callouts": [
+        {
+          "text": "Aerial Spinning Wheel",
+          "object": "Prop_Spinning_Wheel_East",
+          "pos": [0, 1, 0]
+        },
+        {
+          "text": "Temporary Catwalks",
+          "object": "Prop_Temporary_Catwalks",
+          "pos": [-28, 10.6, 1.6]
+        }
+      ]
+    },
+    {
+      "marker": "P5_1936_Truss_SafetyNet",
+      "start": 431,
+      "frames": 110,
+      "still": 500,
+      "year": "1936",
+      "short": "Truss & Safety Net",
+      "date": "Jun – Nov 1936",
+      "title": "5. Stiffening Truss, Travelers & Safety Net",
+      "desc": "Four deck traveler cranes advanced symmetrically outward from both towers to keep loads balanced, above an unprecedented safety net. The net saved 19 men, but on February 17, 1937, a falling work platform tore through it and killed 10.",
+      "bullets": [
+        "Symmetrical erection prevented tower bending during construction",
+        "The 19 men saved by the net formed the 'Halfway-to-Hell Club'",
+        "11 workers died in all during construction"
+      ],
+      "image": "renders/phase5_truss_safety_net.jpg",
+      "caption": "Stiffening truss, deck traveler crane, and safety net.",
+      "view": {
+        "position": [-30, 13, 38],
+        "target": [-12, 7, 0]
+      },
+      "callouts": [
+        {
+          "text": "Suspended Safety Net",
+          "object": "Prop_Suspended_Safety_Net",
+          "pos": [0, 5.8, 2.2]
+        },
+        {
+          "text": "Deck Traveler Crane",
+          "object": "Prop_Deck_Traveler_Crane_1",
+          "pos": [0, 3.8, 0]
+        }
+      ]
+    },
+    {
+      "marker": "P6_1937_Arch_Paving_Paint",
+      "start": 541,
+      "frames": 80,
+      "still": 600,
+      "year": "Early 1937",
+      "short": "Arch & Paving",
+      "date": "Dec 1936 – Apr 1937",
+      "title": "6. Fort Point Arch, Paving & International Orange",
+      "desc": "Engineers bridged over historic Fort Point with a graceful steel arch, poured the concrete roadway, installed Art Deco lampposts, and applied the iconic International Orange finish.",
+      "bullets": [
+        "Fort Point (1861) preserved intact beneath the south steel arch",
+        "Consulting architect Irving Morrow chose International Orange",
+        "Painting gantries applied final weatherproof coats over red-lead primer"
+      ],
+      "image": "renders/phase6_arch_paving.jpg",
+      "caption": "South pylons and anchorage, paved deck, and painting gantries on the towers.",
+      "view": {
+        "position": [-78, 13, 58],
+        "target": [-100, 7, 0]
+      },
+      "callouts": [
+        {
+          "text": "Fort Point Steel Arch",
+          "object": "Approach_South_FortPoint_Arch",
+          "pos": [-118, 6.6, 0]
+        },
+        {
+          "text": "Art Deco Lampposts",
+          "object": "Deck_ArtDeco_Lampposts",
+          "pos": [-82, 8.2, 1.2]
+        }
+      ]
+    },
+    {
+      "marker": "P7_May1937_OpeningDay",
+      "start": 621,
+      "frames": 100,
+      "still": 720,
+      "year": "May 1937",
+      "short": "Opening Day",
+      "date": "May 27–28, 1937",
+      "title": "7. Opening Day — Golden Gate Bridge Complete",
+      "desc": "On May 27, 1937, 200,000 pedestrians celebrated Pedestrian Day before vehicular traffic opened the next day at noon, completing the world's longest suspension span at the time.",
+      "bullets": [
+        "Main span: 4,200 feet (1,280 meters); total length: 8,981 feet",
+        "Completed ahead of schedule and under its $35 million bond budget",
+        "Golden-hour icon of San Francisco Bay"
+      ],
+      "image": "renders/hero_opening_day.jpg",
+      "caption": "The completed bridge in golden-hour light.",
+      "view": {
+        "position": [-112, 26, 76],
+        "target": [0, 9.5, 0]
+      },
+      "callouts": [
+        {
+          "text": "4,200 ft Main Span",
+          "object": "Cable_Main_East",
+          "pos": [0, 8.2, 0]
+        }
+      ]
+    }
+  ],
+  "visibility": [
+    ["Env_Fort_Point_Historic", 1, null],
+    ["Env_SF_Bay_Water", 1, null],
+    ["Env_Marin_Headlands_North", 1, null],
+    ["Env_Presidio_Bluffs_South", 1, null],
+    ["Pier_North_Tower", 1, null],
+    ["Prop_Access_Trestle_South", 1, 181],
+    ["Prop_Derrick_Barge_South_West_Hull", 1, 181],
+    ["Prop_Derrick_Barge_South_West_Crane", 1, 181],
+    ["Prop_Derrick_Barge_South_East_Hull", 1, 181],
+    ["Prop_Derrick_Barge_South_East_Crane", 1, 181],
+    ["Prop_Derrick_Barge_North_Hull", 1, 181],
+    ["Prop_Derrick_Barge_North_Crane", 1, 181],
+    ["Pier_South_Elliptical_Fender", 91, null],
+    ["Pier_South_Tower", 118, null],
+    ["Pylon_South_Concrete", 136, null],
+    ["Pylon_North_Concrete", 136, null],
+    ["Anchorage_South_Housing", 154, null],
+    ["Anchorage_North_Housing", 154, null],
+    ["Prop_Creeper_Crane_North", 181, 321],
+    ["Prop_Creeper_Crane_South", 189, 321],
+    ["Tower_North_01_Lower_Bracing", 181, null],
+    ["Tower_South_01_Lower_Bracing", 189, null],
+    ["Tower_North_02_Tier1", 208, null],
+    ["Tower_South_02_Tier1", 216, null],
+    ["Tower_North_03_Tier2", 235, null],
+    ["Tower_South_03_Tier2", 243, null],
+    ["Tower_North_04_Tier3", 262, null],
+    ["Tower_South_04_Tier3", 270, null],
+    ["Tower_North_05_Tier4_Crown", 289, null],
+    ["Tower_South_05_Tier4_Crown", 297, null],
+    ["Prop_Temporary_Catwalks", 321, 431],
+    ["Prop_Spinning_Wheel_East", 328, 431],
+    ["Prop_Spinning_Wheel_West", 328, 431],
+    ["Cable_Main_East", 355, null],
+    ["Cable_Main_West", 355, null],
+    ["Cable_Bands_Collars", 431, null],
+    ["Suspenders_Vertical_Ropes", 444, null],
+    ["Prop_Suspended_Safety_Net", 448, 541],
+    ["Deck_Stiffening_Truss", 455, null],
+    ["Prop_Deck_Traveler_Crane_1", 455, 541],
+    ["Prop_Deck_Traveler_Crane_2", 455, 541],
+    ["Prop_Deck_Traveler_Crane_3", 455, 541],
+    ["Prop_Deck_Traveler_Crane_4", 455, 541],
+    ["Prop_Painting_Gantries", 541, 621],
+    ["Approach_South_Viaduct_Piers", 541, null],
+    ["Approach_North_Marin_Piers", 541, null],
+    ["Approach_South_FortPoint_Arch", 554, null],
+    ["Approach_North_Marin_Girders", 554, null],
+    ["Deck_Roadway_Asphalt", 564, null],
+    ["Deck_Sidewalk_East", 574, null],
+    ["Deck_Sidewalk_West", 574, null],
+    ["Deck_Center_Median", 574, null],
+    ["Deck_Lane_Markings", 584, null],
+    ["Deck_ArtDeco_Railings", 584, null],
+    ["Deck_ArtDeco_Lampposts", 596, null],
+    ["Deck_Lamppost_Luminaires", 596, null],
+    ["Tower_South_06_Aviation_Beacons", 605, null],
+    ["Tower_North_06_Aviation_Beacons", 605, null]
+  ],
+  "camera": {
+    "lens": 30,
+    "keys": [
+      {
+        "frame": 1,
+        "position": [-96, -36, 11],
+        "target": [-68, 0, 2]
+      },
+      {
+        "frame": 90,
+        "position": [-86, -42, 14.5],
+        "target": [-65, 0, 2.8]
+      },
+      {
+        "frame": 175,
+        "position": [-90, -54, 19],
+        "target": [-42, 0, 4.5]
+      },
+      {
+        "frame": 200,
+        "position": [-34, -38, 9.5],
+        "target": [-64, 0, 7.5]
+      },
+      {
+        "frame": 315,
+        "position": [-22, -46, 24],
+        "target": [-64, 0, 19]
+      },
+      {
+        "frame": 345,
+        "position": [12, -50, 22],
+        "target": [0, 0, 13.5]
+      },
+      {
+        "frame": 425,
+        "position": [-16, -56, 19],
+        "target": [0, 0, 11]
+      },
+      {
+        "frame": 470,
+        "position": [-28, -36, 11.5],
+        "target": [-14, 0, 6.8]
+      },
+      {
+        "frame": 540,
+        "position": [-52, -46, 14.5],
+        "target": [-32, 0, 7]
+      },
+      {
+        "frame": 585,
+        "position": [-118, -42, 16.5],
+        "target": [-82, 0, 6.8]
+      },
+      {
+        "frame": 645,
+        "position": [-112, -96, 24],
+        "target": [0, 0, 9.5]
+      },
+      {
+        "frame": 720,
+        "position": [-102, -90.24, 26.5],
+        "target": [0, 0, 9.5]
+      }
+    ]
+  }
+}
