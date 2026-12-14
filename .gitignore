@@ -4,6 +4,9 @@
 *.blend@
 *.tmp
 
+# Rendered video (rebuild with golden-gate-bridge/scripts/render.py -- --video)
+*.mp4
+
 # macOS
 .DS_Store
 ._*
