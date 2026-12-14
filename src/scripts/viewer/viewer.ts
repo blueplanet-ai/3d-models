@@ -10,6 +10,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { addBayEnvironment } from './environments';
 import { createTimeline, type Timeline } from './timeline';
+import { createCloseup, type Closeup } from './closeup';
 
 type Vec3 = [number, number, number];
 export interface View { position: Vec3; target: Vec3 }
@@ -21,14 +22,15 @@ export interface ViewerConfig {
   view?: View;
   hide: string[];
   insideHide: string[];
-  cutAxis?: 'x' | 'y' | 'z';
-  parts: { name: string; note?: string; match: string[] }[];
+  section?: { axis?: 'x' | 'y' | 'z'; start?: number; camera?: { position: Vec3; target: Vec3 } };
+  parts: { name: string; note?: string; match: string[]; closeup?: Closeup }[];
   hotspots: { label: string; text: string; object: string }[];
 }
 type Mode = 'explore' | 'inside' | 'timeline';
 
 const CAMERA_MOVE_SECONDS = 1.4;
 const HIGHLIGHT = new THREE.Color('#ff6a33');
+const CUT_FACE = new THREE.Color('#ffd23f'); // cut faces: yellow, so they stand out from an orange model
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
 const startsWithAny = (name: string, prefixes: string[]) => prefixes.some(p => name.startsWith(p));
@@ -251,63 +253,107 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
   }
 
   // Inside
+  // Two styles: X-ray turns everything but the chosen part to glass; Section cuts the whole model
+  // across its length and paints the cut faces, like an engineering cross-section drawing.
   const ghost = ghostMaterial();
-  const highlight = new Map<THREE.Mesh, THREE.Material | THREE.Material[]>();
-  const cutCopy = new Map<THREE.Mesh, THREE.Material | THREE.Material[]>();
   const cutPlane = new THREE.Plane();
+  const capMaterial = new THREE.MeshBasicMaterial({
+    color: CUT_FACE, side: THREE.BackSide, clippingPlanes: [cutPlane],
+    polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1,
+  });
   const mapMaterial = (mat: THREE.Material | THREE.Material[], fn: (m: THREE.Material) => THREE.Material) =>
     Array.isArray(mat) ? mat.map(fn) : fn(mat);
-  const highlightOf = (m: THREE.Mesh) => {
-    if (!highlight.has(m)) highlight.set(m, mapMaterial(original.get(m)!, src => {
+  const cache = new Map<string, THREE.Material | THREE.Material[]>();
+  /** A copy of a mesh's material, highlighted and/or clipped, made once and reused. */
+  const variant = (m: THREE.Mesh, highlighted: boolean, clipped: boolean) => {
+    const key = `${m.uuid}:${highlighted}:${clipped}`;
+    if (!cache.has(key)) cache.set(key, mapMaterial(original.get(m)!, src => {
       const c = src.clone() as THREE.MeshStandardMaterial;
-      if ('emissive' in c) { c.emissive = HIGHLIGHT.clone(); c.emissiveIntensity = 0.45; }
+      if (highlighted && 'emissive' in c) { c.emissive = HIGHLIGHT.clone(); c.emissiveIntensity = 0.45; }
+      if (clipped) { c.clippingPlanes = [cutPlane]; c.side = THREE.FrontSide; } // back faces show as the cut face
       return c;
     }));
-    return highlight.get(m)!;
+    return cache.get(key)!;
   };
-  const cutOf = (m: THREE.Mesh) => {
-    if (!cutCopy.has(m)) cutCopy.set(m, mapMaterial(original.get(m)!, src => {
-      const c = src.clone();
-      c.clippingPlanes = [cutPlane];
-      c.side = THREE.DoubleSide;
-      return c;
-    }));
-    return cutCopy.get(m)!;
-  };
+  // Cut faces: each mesh's back faces, seen through the cut, drawn flat in one color.
+  const caps = meshes.map(m => {
+    const cap = new THREE.Mesh(m.geometry, capMaterial);
+    cap.visible = false;
+    cap.raycast = () => {};
+    m.add(cap);
+    return cap;
+  });
 
+  const closeup = createCloseup($('[data-closeup]'));
   let part = 0;
-  let style: 'xray' | 'cutaway' = 'xray';
+  let style: 'xray' | 'section' = 'xray';
   const partButtons = [...root.querySelectorAll<HTMLButtonElement>('[data-part]')];
   const opacityInput = $<HTMLInputElement>('[data-opacity]');
   const cutInput = $<HTMLInputElement>('[data-cut]');
   const styleButtons = [...root.querySelectorAll<HTMLButtonElement>('[data-style]')];
 
-  // Cut along the model's thinner horizontal axis unless the exhibit says otherwise.
-  let axis: 'x' | 'y' | 'z' = config.cutAxis ?? 'z';
+  // The section moves along the model's length: the exhibit's axis, else its longer horizontal axis.
+  let axis: 'x' | 'y' | 'z' = config.section?.axis ?? 'x';
   let cutRange: [number, number] = [0, 1];
+  let cutAt = 0;
+  if (cutInput && config.section?.start !== undefined) cutInput.value = String(Math.round(config.section.start * 100));
   function setupCut() {
-    const b = boxOf(meshes.filter(m => partOf.get(m)! >= 0));
+    const b = boxOf(meshes.filter(m => partOf.get(m)! >= 0 && m.visible));
     if (b.isEmpty()) return;
     const size = b.getSize(new THREE.Vector3());
-    if (!config.cutAxis) axis = size.x < size.z ? 'x' : 'z';
-    cutRange = [b.min[axis], b.max[axis]];
+    if (!config.section?.axis) axis = size.x >= size.z ? 'x' : 'z';
+    // Keep a little of the model at each end of the slider.
+    const pad = (b.max[axis] - b.min[axis]) * 0.02;
+    cutRange = [b.min[axis] + pad, b.max[axis] - pad];
   }
-  function applyCut() {
+  /** Where the camera looks at the cut face from, for a cut at `at` along the axis. */
+  function sectionView(at: number) {
+    const anchor = new THREE.Vector3();
+    anchor[axis] = at;
+    if (config.section?.camera) {
+      return {
+        position: anchor.clone().add(new THREE.Vector3(...config.section.camera.position)),
+        target: anchor.clone().add(new THREE.Vector3(...config.section.camera.target)),
+      };
+    }
+    const b = boxOf(meshes.filter(m => partOf.get(m)! >= 0 && m.visible));
+    const c = b.getCenter(new THREE.Vector3());
+    const size = b.getSize(new THREE.Vector3());
+    const across = axis === 'x' ? 'z' : 'x';
+    const r = Math.max(size[across], size.y * 0.5);
+    const target = new THREE.Vector3().copy(c);
+    target[axis] = at;
+    const position = target.clone();
+    position[axis] += r * 1.6;
+    position[across] += r * 0.9;
+    position.y += r * 0.5;
+    return { position, target };
+  }
+  function applyCut(followCamera = false) {
     const t = Number(cutInput?.value ?? 50) / 100;
+    const next = THREE.MathUtils.lerp(cutRange[0], cutRange[1], t);
+    // Keep everything up to the cut; the camera looks back at the cut face from the removed side.
     const normal = new THREE.Vector3();
     normal[axis] = -1;
-    // Everything beyond the plane is cut away; the slider moves it from the far side to the near side.
-    cutPlane.set(normal, THREE.MathUtils.lerp(cutRange[1], cutRange[0], t));
+    cutPlane.set(normal, next);
+    if (followCamera) {
+      const delta = new THREE.Vector3();
+      delta[axis] = next - cutAt;
+      camera.position.add(delta);
+      controls.target.add(delta);
+    }
+    cutAt = next;
   }
 
   function applyInside() {
-    for (const m of meshes) {
+    const section = style === 'section';
+    meshes.forEach((m, i) => {
       const inPart = partOf.get(m) === part;
-      m.material = inPart ? highlightOf(m) : style === 'xray' ? ghost : cutOf(m);
+      m.material = section ? variant(m, inPart, true) : inPart ? variant(m, true, false) : ghost;
       m.renderOrder = inPart ? 0 : 1;
-    }
+      caps[i].visible = section;
+    });
     ghost.uniforms.opacity.value = Number(opacityInput?.value ?? 35) / 100;
-    applyCut();
     partButtons.forEach((b, j) => b.setAttribute('aria-pressed', String(j === part)));
     styleButtons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.style === style)));
     root.querySelectorAll<HTMLElement>('[data-style-control]').forEach(el => { el.hidden = el.dataset.styleControl !== style; });
@@ -316,26 +362,44 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
   function selectPart(i: number, fly = true) {
     part = i;
     applyInside();
+    closeup.show(config.parts[i].closeup);
     const objs = meshes.filter(m => partOf.get(m) === i && m.visible);
-    if (fly && objs.length) frame(boxOf(objs), 1.2);
+    if (fly && style === 'xray' && objs.length) frame(boxOf(objs), 1.2);
     const p = config.parts[i];
     const el = document.createElement('div');
     el.className = 'tag';
     el.textContent = p.name;
     const objsBox = objs.length ? boxOf(objs) : null;
     const top = objsBox ? new THREE.Vector3(objsBox.getCenter(new THREE.Vector3()).x, objsBox.max.y, objsBox.getCenter(new THREE.Vector3()).z) : null;
-    setLabels(top ? [{ el, at: () => top }] : []);
+    // In Section view the label would float away from the cut, so it shows only in X-ray.
+    setLabels(top && style === 'xray' ? [{ el, at: () => top }] : []);
+  }
+  function setStyle(next: typeof style) {
+    style = next;
+    selectPart(part, false);
+    if (next === 'section') {
+      applyCut();
+      moveCamera(sectionView(cutAt));
+    } else {
+      setLabels([]);
+      selectPart(part, true);
+    }
   }
   partButtons.forEach((b, i) => b.addEventListener('click', () => selectPart(i)));
-  styleButtons.forEach(b => b.addEventListener('click', () => { style = b.dataset.style as typeof style; applyInside(); }));
+  styleButtons.forEach(b => b.addEventListener('click', () => setStyle(b.dataset.style as typeof style)));
   opacityInput?.addEventListener('input', applyInside);
-  cutInput?.addEventListener('input', applyCut);
+  cutInput?.addEventListener('input', () => applyCut(true));
 
   function enterInside() {
     finishedState();
     for (const o of named) if (startsWithAny(o.name, config.insideHide)) o.visible = false;
     setupCut();
-    selectPart(part, false);
+    applyCut();
+    setStyle(style);
+  }
+  function leaveInside() {
+    caps.forEach(c => { c.visible = false; });
+    closeup.show(undefined);
   }
 
   // Mode switching
@@ -343,6 +407,7 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
   const panels = [...root.querySelectorAll<HTMLElement>('[data-panel]')];
   function setMode(next: Mode) {
     if (mode === 'timeline' && next !== 'timeline') timeline?.stop();
+    if (mode === 'inside' && next !== 'inside') leaveInside();
     mode = next;
     tabs.forEach(t => t.setAttribute('aria-selected', String(t.dataset.mode === next)));
     panels.forEach(p => { p.hidden = p.dataset.panel !== next; });

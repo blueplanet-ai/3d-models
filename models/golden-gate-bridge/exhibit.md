@@ -17,7 +17,12 @@ view:
   target: [0, 9.5, 0]
 hide: [Prop_]
 insideHide: [Env_]
-cutAxis: x
+section:
+  axis: x
+  start: 0.41
+  camera:
+    position: [7, 8, 4.6]
+    target: [-2, 6.2, 0]
 specs:
   - { label: Main span, value: "4,200 ft" }
   - { label: Total length, value: "8,981 ft" }
@@ -29,6 +34,11 @@ parts:
   - name: Main cables
     note: Two cables, each 36⅜ in thick and made of 27,572 wires, carry the deck's weight to the towers and anchorages.
     match: [Cable_Main, Cable_Bands]
+    closeup:
+      kind: strands
+      strands: 61
+      wires: 452
+      caption: "Cut end of a main cable: 61 strands of about 452 wires each, squeezed into one round cable (wires simplified)."
   - name: Towers
     note: Two 746 ft steel towers, built from riveted cells and stepping in at each tier.
     match: [Tower_]
