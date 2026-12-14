@@ -28,7 +28,14 @@ const models = defineCollection({
     timeline: z.boolean().default(false), // uses timeline.json for the Timeline mode
     scale: z.string().optional(),
     environment: z.enum(['studio', 'bay']).default('studio'),
-    cutAxis: z.enum(['x', 'y', 'z']).optional(), // the Cutaway slider moves along this axis; default: the model's thinner horizontal axis
+    // Inside > Section: a cross-section that slides along the model's length.
+    section: z
+      .object({
+        axis: z.enum(['x', 'y', 'z']).optional(), // default: the model's longer horizontal axis
+        start: z.number().min(0).max(1).optional(), // where the slider starts, 0 to 1
+        camera: view.optional(), // camera relative to the cut: offsets from the point on the axis where the cut is
+      })
+      .optional(),
     view: view.optional(), // starting camera
     hide: z.array(z.string()).default([]), // object-name prefixes hidden outside Timeline mode
     insideHide: z.array(z.string()).default([]), // also hidden in Inside mode
@@ -40,6 +47,15 @@ const models = defineCollection({
           name: z.string(),
           note: z.string().optional(),
           match: z.array(z.string()), // object-name prefixes that make up this part
+          // Optional inset close-up drawn in code, e.g. the cut end of a cable.
+          closeup: z
+            .object({
+              kind: z.literal('strands'),
+              strands: z.number(), // shown as hexagonal bundles: 7, 19, 37, 61 or 91
+              wires: z.number(), // real wires per strand, for the caption
+              caption: z.string(),
+            })
+            .optional(),
         }),
       )
       .default([]),

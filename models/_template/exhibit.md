@@ -19,11 +19,20 @@ environment: studio # studio, or bay (sky and water)
 # view: { position: [30, 12, 40], target: [0, 5, 0] } # starting camera; default: fit the whole model
 hide: [] # object-name prefixes hidden in Explore and Inside, e.g. [Prop_]
 insideHide: [] # also hidden in Inside, e.g. scenery: [Env_]
+# Inside > Section: a cross-section you slide along the model. All optional.
+# section:
+#   axis: x          # default: the model's longer horizontal axis
+#   start: 0.4       # where the slider starts, 0 to 1
+#   camera:          # camera and target, as offsets from the cut point on the axis
+#     position: [7, 8, 4.6]
+#     target: [-2, 6.2, 0]
 
 specs:
   - { label: Height, value: "100 m" }
 
 # The Inside mode's parts list. `match` lists the Blender object-name prefixes in each part.
+# A part can add an inset close-up drawn in code, e.g. a cable's cut end:
+#   closeup: { kind: strands, strands: 61, wires: 452, caption: "..." }
 parts:
   - name: Outer shell
     note: What this part does, in one sentence.
