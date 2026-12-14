@@ -1,0 +1,27 @@
+---
+import { type Model, pageUrl } from '../lib/models';
+interface Props { models: Model[] }
+const sorted = [...Astro.props.models].sort((a, b) => a.data.sortYear - b.data.sortYear);
+---
+<ol class="strip">
+  {sorted.map(m => {
+    const open = m.data.status === 'published';
+    return (
+      <li class:list={{ open }}>
+        <span class="dot" aria-hidden="true"></span>
+        <span class="yr">{m.data.year}</span>
+        {open ? <a href={pageUrl(m)}>{m.data.title}</a> : <span class="nm">{m.data.title}</span>}
+      </li>
+    );
+  })}
+</ol>
+<style>
+  .strip { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(130px, 1fr); gap: 12px; position: relative; overflow-x: auto; padding-bottom: 8px; }
+  .strip::before { content: ''; position: absolute; left: 0; right: 0; top: 6px; height: 2px; background: #2e313a; }
+  li { position: relative; display: flex; flex-direction: column; gap: 2px; padding-top: 28px; font-size: 15px; color: #d6d2c8; }
+  .dot { position: absolute; top: 0; left: 0; width: 14px; height: 14px; border-radius: 50%; background: #3a3d45; }
+  .yr { font-size: 13px; color: var(--faint); }
+  li.open .dot { background: var(--accent); }
+  li.open .yr { color: var(--accent-soft); }
+  li.open a { color: #fff; font-weight: 600; }
+</style>

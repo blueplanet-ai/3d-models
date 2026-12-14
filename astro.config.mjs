@@ -1,0 +1,10 @@
+import { defineConfig } from 'astro/config';
+
+// The site is served from https://blueplanet-ai.github.io/3d-models/.
+// With a custom domain, set `site` to it and `base` to '/'.
+export default defineConfig({
+  vite: { build: { chunkSizeWarningLimit: 1000 } }, // Three.js is one ~700 kB chunk
+  site: 'https://blueplanet-ai.github.io',
+  base: '/3d-models',
+  trailingSlash: 'always',
+});

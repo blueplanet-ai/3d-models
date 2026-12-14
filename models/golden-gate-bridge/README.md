@@ -42,8 +42,7 @@ A 1:10 scale (`1 BU = 10 m`, Z-up) Blender replica of the Golden Gate Bridge set
 | [`scripts/setup_animation.py`](./scripts/setup_animation.py) | Rebuilds the animation in the `.blend` from `timeline.json`. Safe to rerun |
 | [`scripts/render.py`](./scripts/render.py) | Renders one still per phase, or the full video |
 | [`scripts/export_web.py`](./scripts/export_web.py) | Exports the model and machinery motion to `web/bridge.glb` |
-| [`web/index.html`](./web/index.html) | Interactive Three.js timeline using the exported model |
-| [`web/vendor/three/`](./web/vendor/three/) | Local copy of the Three.js 0.165.0 files the page uses ([MIT license](./web/vendor/three/LICENSE)) |
+| [`exhibit.md`](./exhibit.md) | The exhibit page: specs, parts for the Inside view, hotspots, facts and story |
 
 Axes: +X is north (Marin), +Y is west (the ocean side), Z is up.
 
@@ -59,7 +58,7 @@ Edit `timeline.json`:
 - `visibility`, `camera.keys[].frame`, `phases[].start`, and `phases[].still` use the original 1–720 frame numbers. Leave them alone when you change `frames`.
 - `fps` changes playback speed only.
 
-Then rebuild from `golden-gate-bridge/`, in this order. On macOS, `blender` is `/Applications/Blender.app/Contents/MacOS/Blender`.
+Then rebuild from `models/golden-gate-bridge/`, in this order. On macOS, `blender` is `/Applications/Blender.app/Contents/MacOS/Blender`.
 
 ```sh
 blender -b golden_gate_bridge.blend --python-exit-code 1 -P scripts/setup_animation.py -- --save
@@ -75,8 +74,5 @@ blender -b golden_gate_bridge.blend --python-exit-code 1 -P scripts/render.py --
 ```
 This writes `renders/construction_sequence.mp4` (not tracked by git). Add `--scale 25` for a quick preview.
 
-### Interactive web timeline
-```sh
-python3 -m http.server 8000
-```
-Run this from `golden-gate-bridge/`, then open <http://localhost:8000/web/>. Click a milestone to play that phase, use Auto Play to run through all seven, and drag or scroll to look around. Everything is served locally, so it works offline.
+### Interactive web exhibit
+The site shows this model at [/models/golden-gate-bridge/](https://blueplanet-ai.github.io/3d-models/models/golden-gate-bridge/), with Explore, Inside and Timeline modes. To preview it, run `npm install` and `npm run dev` from the repository root. The Timeline mode reads `timeline.json`, so changes there show up without re-exporting.

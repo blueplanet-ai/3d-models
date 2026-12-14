@@ -1,0 +1,146 @@
+// Timeline mode: plays the construction phases described in the model's timeline.json.
+// Same retiming as make_remap() in the model's scripts/setup_animation.py.
+import * as THREE from 'three';
+import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
+
+type Vec3 = [number, number, number];
+interface Phase {
+  start: number; frames: number; year: string; short: string; date: string; title: string; desc: string;
+  bullets: string[]; image: string; caption: string; view: { position: Vec3; target: Vec3 };
+  callouts: { text: string; object: string; pos: Vec3 }[];
+  begin: number; end: number; scale: number;
+}
+type Label = { el: HTMLElement; at: () => THREE.Vector3 | null };
+export type Timeline = Awaited<ReturnType<typeof createTimeline>>;
+
+const PLAYBACK_SPEED = 0.5; // half speed leaves time to read each phase
+
+export async function createTimeline(o: {
+  root: HTMLElement;
+  gltf: GLTF;
+  scene: THREE.Scene;
+  assetBase: string;
+  moveCamera: (view: { position: Vec3; target: Vec3 }, instant?: boolean) => void;
+}) {
+  const { root, gltf, assetBase } = o;
+  const $ = (sel: string) => root.querySelector(sel) as HTMLElement;
+  const data = await fetch(`${assetBase}timeline.json`).then(r => {
+    if (!r.ok) throw new Error(`timeline.json: HTTP ${r.status}`);
+    return r.json();
+  });
+  const fps: number = data.fps;
+  const phases: Phase[] = data.phases;
+  let nextBegin = phases[0].start;
+  phases.forEach((p, i) => {
+    const authored = (phases[i + 1]?.start ?? 721) - p.start;
+    p.begin = nextBegin;
+    p.end = p.begin + p.frames - 1;
+    p.scale = p.frames / authored;
+    nextBegin += p.frames;
+  });
+  const remap = (f: number) => {
+    const p = phases.findLast(q => f >= q.start)!;
+    return Math.round(p.begin + (f - p.start) * p.scale);
+  };
+  const lastFrame = phases.at(-1)!.end;
+
+  const mixer = new THREE.AnimationMixer(gltf.scene);
+  for (const clip of gltf.animations) {
+    const action = mixer.clipAction(clip);
+    action.setLoop(THREE.LoopOnce, 1);
+    action.clampWhenFinished = true;
+    action.play();
+  }
+  const visibility = (data.visibility as [string, number, number | null][])
+    .map(([name, show, hide]) => ({
+      object: gltf.scene.getObjectByName(name),
+      show: remap(show),
+      hide: hide === null ? Infinity : remap(hide),
+    }))
+    .filter(v => v.object);
+
+  function showFrame(frame: number) {
+    mixer.setTime(Math.min(frame / fps, lastFrame / fps - 1e-4));
+    for (const v of visibility) v.object!.visible = frame >= v.show && frame < v.hide;
+  }
+
+  // --- Panel ---
+  let current = 0;
+  let frame = phases[0].begin;
+  let autoPlay = false;
+  let showLabels = true;
+  let running = false;
+  let setLabels: (labels: Label[]) => void = () => {};
+
+  const buttons = phases.map((p, i) => {
+    const b = document.createElement('button');
+    b.className = 'milestone';
+    b.innerHTML = '<span class="yr"></span><span class="nm"></span>';
+    b.querySelector('.yr')!.textContent = p.year;
+    b.querySelector('.nm')!.textContent = p.short;
+    b.addEventListener('click', () => { setAutoPlay(false); setPhase(i); });
+    return b;
+  });
+  $('[data-milestones]').replaceChildren(...buttons);
+
+  function setPhase(i: number, instant?: boolean) {
+    current = i;
+    const p = phases[i];
+    frame = p.begin;
+    $('[data-phase-date]').textContent = p.date;
+    $('[data-phase-title]').textContent = p.title;
+    $('[data-phase-desc]').textContent = p.desc;
+    $('[data-phase-bullets]').replaceChildren(...p.bullets.map(t => Object.assign(document.createElement('li'), { textContent: t })));
+    const img = $('[data-phase-img]') as HTMLImageElement;
+    img.src = assetBase + p.image;
+    img.alt = p.caption;
+    $('[data-phase-caption]').textContent = p.caption;
+    buttons.forEach((b, j) => b.setAttribute('aria-pressed', String(j === i)));
+    setLabels(p.callouts.flatMap(c => {
+      const obj = gltf.scene.getObjectByName(c.object);
+      if (!obj) return [];
+      const el = Object.assign(document.createElement('div'), { className: 'callout', textContent: c.text });
+      const offset = new THREE.Vector3(...c.pos);
+      const at = new THREE.Vector3();
+      return [{ el, at: () => (showLabels && obj.visible ? obj.getWorldPosition(at).add(offset) : null) }];
+    }));
+    o.moveCamera(p.view, instant);
+  }
+
+  const autoBtn = $('[data-autoplay]');
+  function setAutoPlay(on: boolean) {
+    autoPlay = on;
+    autoBtn.textContent = on ? 'Pause' : 'Play all phases';
+    autoBtn.setAttribute('aria-pressed', String(on));
+  }
+  autoBtn.addEventListener('click', () => setAutoPlay(!autoPlay));
+  const labelsBtn = $('[data-labels-toggle]');
+  labelsBtn.addEventListener('click', () => {
+    showLabels = !showLabels;
+    labelsBtn.setAttribute('aria-pressed', String(showLabels));
+  });
+
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  return {
+    showFinished: () => showFrame(lastFrame),
+    start(labelSetter: (labels: Label[]) => void) {
+      setLabels = labelSetter;
+      running = true;
+      setPhase(current);
+    },
+    stop() {
+      running = false;
+      setAutoPlay(false);
+    },
+    tick(dt: number) {
+      if (!running) return;
+      const p = phases[current];
+      frame += dt * fps * PLAYBACK_SPEED;
+      if (frame >= p.end) {
+        frame = p.end;
+        if (autoPlay) setPhase((current + 1) % phases.length);
+      }
+      showFrame(reduced.matches ? phases[current].end : frame);
+    },
+  };
+}

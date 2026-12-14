@@ -1,0 +1,66 @@
+:root {
+  --bg: #0d0f14;
+  --surface: #161920;
+  --surface-2: #12141a;
+  --line: #23262e;
+  --line-2: #3a3d45;
+  --text: #e8e6e1;
+  --text-strong: #ffffff;
+  --muted: #b9b5ab;
+  --faint: #a29d92;
+  --accent: #e8603c;
+  --accent-soft: #f0a37a;
+  --serif: 'Fraunces', Georgia, 'Times New Roman', serif;
+  --sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --max: 1280px;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); line-height: 1.5; }
+img { max-width: 100%; display: block; }
+a { color: var(--accent-soft); text-decoration: none; }
+a:hover { color: #ffc9a8; }
+:focus-visible { outline: 2px solid var(--accent-soft); outline-offset: 2px; }
+h1, h2, h3 { font-family: var(--serif); font-weight: 500; color: var(--text-strong); line-height: 1.1; margin: 0; }
+.wrap { max-width: var(--max); margin: 0 auto; padding: 0 clamp(20px, 4vw, 40px); }
+.kicker { font-size: 13px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent-soft); }
+.btn { display: inline-flex; align-items: center; gap: 8px; padding: 13px 22px; border-radius: 999px; font: 600 15px var(--sans); border: 1px solid transparent; cursor: pointer; }
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-primary:hover { background: #d4512f; color: #fff; }
+.btn-ghost { border-color: rgba(255,255,255,0.35); color: #fff; background: transparent; }
+.btn-ghost:hover { border-color: #fff; color: #fff; }
+.chip { font: 500 14px var(--sans); color: var(--muted); background: transparent; border: 1px solid var(--line-2); border-radius: 999px; padding: 9px 16px; cursor: pointer; }
+.chip:hover { color: #fff; border-color: #6b6f79; }
+.chip[aria-pressed="true"] { background: #f5f3ee; color: var(--bg); border-color: #f5f3ee; font-weight: 600; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Header and footer */
+.site-header { position: relative; z-index: 5; }
+.site-header .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding-top: 20px; padding-bottom: 20px; }
+.brand { font-family: var(--serif); font-size: 24px; font-weight: 600; color: #f5f3ee; }
+.brand:hover { color: #fff; }
+.site-nav { display: flex; gap: clamp(16px, 3vw, 30px); font-size: 15px; }
+.site-nav a { color: var(--muted); }
+.site-nav a[aria-current="page"], .site-nav a:hover { color: #fff; }
+.site-header.overlay { position: absolute; left: 0; right: 0; top: 0; }
+.site-header.bordered { border-bottom: 1px solid var(--line); }
+.site-footer { border-top: 1px solid var(--line); margin-top: 80px; }
+.site-footer .wrap { padding-top: 32px; padding-bottom: 40px; display: flex; flex-wrap: wrap; gap: 12px 32px; justify-content: space-between; font-size: 14px; color: var(--faint); }
+
+/* Cards */
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 24px; }
+.card { display: flex; flex-direction: column; background: var(--surface); border-radius: 16px; overflow: hidden; color: #f5f3ee; border: 1px solid transparent; transition: transform .2s ease, border-color .2s ease; }
+a.card:hover { transform: translateY(-3px); border-color: #3a3d45; color: #fff; }
+.card img, .card .placeholder { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+.card .placeholder { display: grid; place-items: center; background: #15181f; color: #5a5e68; }
+.card .body { padding: 18px 20px 22px; }
+.card .meta { font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--faint); margin-bottom: 6px; }
+.card h3 { font-size: 24px; margin-bottom: 10px; }
+.card.upcoming { background: var(--surface-2); border-color: var(--line); }
+.card.upcoming h3 { color: var(--muted); }
+.card .status { font-size: 13px; color: var(--faint); }
+.badges { display: flex; gap: 8px; flex-wrap: wrap; }
+.badge { font-size: 12px; border: 1px solid #4a4d55; border-radius: 6px; padding: 3px 8px; color: #d6d2c8; }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }

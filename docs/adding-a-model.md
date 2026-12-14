@@ -1,0 +1,46 @@
+# Adding a model
+
+Each model is one folder in `models/`. The folder name is its web address: `models/space-shuttle/` becomes `/models/space-shuttle/`.
+
+```
+models/<slug>/
+  exhibit.md           page content: facts, specs, parts, hotspots, story
+  <slug>.blend         the Blender source
+  web/model.glb        exported by scripts/export_web.py (uncompressed; the site compresses it)
+  renders/card.jpg     4:3 studio render for the home page card
+  renders/hero.jpg     wide render for the page header and link previews
+  scripts/             export and render scripts
+  timeline.json        optional: phases for the Timeline mode
+```
+
+## Steps
+
+1. **Start the folder.** `npm run new-model -- <slug> "<Title>"` copies `models/_template/`. For a model already on the list (such as `space-shuttle`), it keeps the existing `exhibit.md` and adds the rest.
+2. **Research.** Collect dates, dimensions, records and reference images, with a source for each fact. Check the licensing notes below.
+3. **Model in Blender**, following the naming convention below, so the site can find parts and hotspots.
+4. **Export** with `scripts/export_web.py`, and render `card.jpg` and `hero.jpg` with the same camera angle and lighting as the other models.
+5. **Write `exhibit.md`**: specs, parts, hotspots, facts, the story and sources. Set `status: published` when it is ready to show.
+6. **Preview** with `npm run dev` and open the address it prints. Check Explore, Inside and Timeline on a phone-sized window too.
+7. **Open a pull request.** GitHub Actions builds the site; after merging to `main` it is published.
+
+`status` controls where a model appears: `planned` and `workshop` show a "coming" card on the home page and on Through time, and `published` gets its own exhibit page.
+
+## Naming convention in Blender
+
+The viewer finds objects by the start of their names, so name objects by part:
+
+| Prefix | Use | Example |
+| --- | --- | --- |
+| `<Part>_` | One prefix per part in the Inside view | `Cable_Main_West`, `Tower_South_02_Tier1` |
+| `Env_` | Scenery (terrain, ground), usually hidden in Inside | `Env_Marin_Headlands_North` |
+| `Prop_` | Construction props, shown only in Timeline | `Prop_Creeper_Crane_South` |
+
+In `exhibit.md`, each part lists its prefixes (`match: [Cable_Main, Cable_Bands]`) and each hotspot names one object. A model only gets an Inside view if it has real interiors: model the crew cabin, the fuel tanks, the chambers.
+
+## File sizes
+
+The build compresses each GLB with Meshopt (the Golden Gate Bridge went from 4.5 MB to 1.0 MB) and warns above 25 MB. GitHub Pages allows a 1 GB site, so the collection has plenty of room. If it ever outgrows that, host the GLB files on object storage such as Cloudflare R2.
+
+## Licensing
+
+Real landmarks and machines are fine to model. Leave off trademarked logos and airline liveries, and check NASA's guidelines before showing the NASA insignia. Fictional designs (for example the Millennium Falcon) are owned by their studios: keep them in a clearly labelled fan section, without downloads, or design an original.
