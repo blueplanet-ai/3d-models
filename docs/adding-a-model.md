@@ -11,6 +11,7 @@ models/<slug>/
   renders/hero.jpg     wide render for the page header and link previews
   scripts/             export and render scripts
   timeline.json        optional: phases for the Timeline mode
+  photos/              optional: historical photos for timeline phases, with photos/CREDITS.md
 ```
 
 ## Steps
@@ -40,6 +41,12 @@ In `exhibit.md`, each part lists its prefixes (`match: [Cable_Main, Cable_Bands]
 ## File sizes
 
 The build compresses each GLB with Meshopt (the Golden Gate Bridge went from 4.5 MB to 1.0 MB) and warns above 25 MB. GitHub Pages allows a 1 GB site, so the collection has plenty of room. If it ever outgrows that, host the GLB files on object storage such as Cloudflare R2.
+
+## Historical photos
+
+A timeline phase can show a real photo next to its render: add a `photo` entry to the phase in `timeline.json` with `file`, `label` (the toggle button, such as "1934 photo"), `caption`, `credit`, `source` and `url`. The page shows the credit and links the source.
+
+Use only photos you can show freely: works of the US federal government (National Archives, Library of Congress items marked "no known restrictions", Army, Navy, National Park Service staff photos) or ones whose copyright has expired. Check the rights on the archive's own page, not only on a copy, and record each photo in `photos/CREDITS.md`.
 
 ## Licensing
 

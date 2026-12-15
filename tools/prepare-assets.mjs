@@ -2,6 +2,7 @@
 //
 //   models/<slug>/web/*.glb   -> public/models/<slug>/*.glb   (Meshopt-compressed)
 //   models/<slug>/renders/*   -> public/models/<slug>/renders/*
+//   models/<slug>/photos/*.jpg -> public/models/<slug>/photos/*.jpg  (historical photos for the timeline)
 //   models/<slug>/timeline.json -> public/models/<slug>/timeline.json
 //
 // Compressed files are cached: a GLB is only re-compressed when its source is newer.
@@ -43,6 +44,7 @@ for (const slug of await readdir(MODELS)) {
   await mkdir(out, { recursive: true });
 
   await copyDir(path.join(dir, 'renders'), path.join(out, 'renders'));
+  await copyDir(path.join(dir, 'photos'), path.join(out, 'photos'));
   const timeline = path.join(dir, 'timeline.json');
   if (existsSync(timeline) && await newer(timeline, path.join(out, 'timeline.json'))) {
     await copyFile(timeline, path.join(out, 'timeline.json'));

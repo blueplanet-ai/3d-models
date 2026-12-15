@@ -101,4 +101,4 @@ The **stiffening truss** under the roadway spreads loads along the deck and keep
 
 ## Building it
 
-The **Timeline** mode follows the seven construction phases, from the access trestle and piers in 1933 to opening day in 1937. The cranes, barges and cable-spinning wheels move as they did on site.
+The **Timeline** mode follows the seven construction phases, from the access trestle and piers in 1933 to opening day in 1937. The cranes, barges and cable-spinning wheels move as they did on site. Most phases also show a photo taken at the time by Army and Navy aviators, so you can compare the model with the real site.

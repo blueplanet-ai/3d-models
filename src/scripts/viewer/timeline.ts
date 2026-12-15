@@ -7,8 +7,18 @@ type Vec3 = [number, number, number];
 interface Phase {
   start: number; frames: number; year: string; short: string; date: string; title: string; desc: string;
   bullets: string[]; image: string; caption: string; view: { position: Vec3; target: Vec3 };
+  photo?: Photo;
   callouts: { text: string; object: string; pos: Vec3 }[];
   begin: number; end: number; scale: number;
+}
+// A historical photograph shown next to the phase's render, with its credit.
+interface Photo {
+  file: string; // under the model folder, e.g. photos/phase1.jpg
+  label: string; // the toggle button, e.g. "1934 photo"
+  caption: string;
+  credit: string; // who took it and its rights, e.g. "U.S. Army Air Corps. Public domain."
+  source: string; // archive and item number
+  url: string; // where the source can be checked
 }
 type Label = { el: HTMLElement; at: () => THREE.Vector3 | null };
 export type Timeline = Awaited<ReturnType<typeof createTimeline>>;
@@ -91,10 +101,7 @@ export async function createTimeline(o: {
     $('[data-phase-title]').textContent = p.title;
     $('[data-phase-desc]').textContent = p.desc;
     $('[data-phase-bullets]').replaceChildren(...p.bullets.map(t => Object.assign(document.createElement('li'), { textContent: t })));
-    const img = $('[data-phase-img]') as HTMLImageElement;
-    img.src = assetBase + p.image;
-    img.alt = p.caption;
-    $('[data-phase-caption]').textContent = p.caption;
+    showFigure();
     buttons.forEach((b, j) => b.setAttribute('aria-pressed', String(j === i)));
     setLabels(p.callouts.flatMap(c => {
       const obj = gltf.scene.getObjectByName(c.object);
@@ -105,6 +112,34 @@ export async function createTimeline(o: {
       return [{ el, at: () => (showLabels && obj.visible ? obj.getWorldPosition(at).add(offset) : null) }];
     }));
     o.moveCamera(p.view, instant);
+  }
+
+  // The figure shows the historical photo when the phase has one, or the model's render.
+  let figView: 'photo' | 'render' = 'photo';
+  const figViews = $('[data-fig-views]');
+  const viewBtns = [...figViews.querySelectorAll<HTMLButtonElement>('[data-fig-view]')];
+  viewBtns.forEach(b => b.addEventListener('click', () => {
+    figView = b.dataset.figView as 'photo' | 'render';
+    showFigure();
+  }));
+  function showFigure() {
+    const p = phases[current];
+    const photo = figView === 'photo' ? p.photo : undefined;
+    figViews.hidden = !p.photo;
+    if (p.photo) viewBtns[0].textContent = p.photo.label;
+    viewBtns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.figView === (p.photo ? figView : 'render'))));
+    const img = $('[data-phase-img]') as HTMLImageElement;
+    img.src = assetBase + (photo ? photo.file : p.image);
+    img.alt = photo ? photo.caption : p.caption;
+    img.classList.toggle('is-photo', !!photo);
+    $('[data-phase-caption]').textContent = photo ? photo.caption : p.caption;
+    const credit = $('[data-phase-credit]');
+    if (photo) {
+      const link = Object.assign(document.createElement('a'), { href: photo.url, textContent: photo.source, target: '_blank', rel: 'noopener' });
+      credit.replaceChildren(`Photo: ${photo.credit} `, link, '.');
+    } else {
+      credit.replaceChildren(p.photo ? 'Render of the 3D model.' : '');
+    }
   }
 
   const autoBtn = $('[data-autoplay]');
