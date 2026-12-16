@@ -24,7 +24,7 @@ models/<slug>/
 6. **Preview** with `npm run dev` and open the address it prints. Check Explore, Inside and Timeline on a phone-sized window too.
 7. **Open a pull request.** GitHub Actions builds the site; after merging to `main` it is published.
 
-`status` controls where a model appears: `planned` and `workshop` show a "coming" card on the home page and on Through time, and `published` gets its own exhibit page.
+`status` controls where a model appears: `planned` and `workshop` show a "coming" card on the home page and on Through time, and `published` gets its own exhibit page. `order` sets the build order of planned and workshop models on the home page (1 is next). Until a model has a `card` render, its card shows a line drawing from `src/lib/sketches.ts`, keyed by folder name.
 
 ## Naming convention in Blender
 

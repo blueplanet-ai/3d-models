@@ -2,6 +2,7 @@
 title: Space Shuttle
 category: spacecraft
 status: workshop
+order: 1
 year: "1981–2011"
 sortYear: 1981
 place: NASA

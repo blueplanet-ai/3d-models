@@ -2,6 +2,7 @@
 title: Eiffel Tower
 category: landmarks
 status: planned
+order: 9
 year: "1887–1889"
 sortYear: 1889
 place: Paris, France

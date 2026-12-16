@@ -18,6 +18,7 @@ const models = defineCollection({
     category: z.enum(Object.keys(categories) as [string, ...string[]]),
     // published: has a page. workshop: being built. planned: on the list.
     status: z.enum(['published', 'workshop', 'planned']),
+    order: z.number().optional(), // build order for workshop and planned models: 1 is next
     year: z.string(), // shown as written, e.g. "1933–1937" or "c. 2560 BC"
     sortYear: z.number(), // places the model on the Through time line; negative for BC
     place: z.string().optional(),
