@@ -270,6 +270,14 @@
       ],
       "image": "renders/hero_opening_day.jpg",
       "caption": "The completed bridge in golden-hour light.",
+      "photo": {
+        "file": "photos/phase7_opening_motorcade_1937-05.jpg",
+        "label": "1937 film",
+        "caption": "Opening, May 1937: a motorcycle escort leads the first cars across, past the Art Deco lampposts. A frame from film shot at the opening.",
+        "credit": "Film of the opening, public domain.",
+        "source": "Prelinger Archives, “Golden Gate Bridge Opening”",
+        "url": "https://archive.org/details/GoldenGa1936"
+      },
       "view": {
         "position": [-112, 26, 76],
         "target": [0, 9.5, 0]
