@@ -1,12 +1,12 @@
-# Space Shuttle (Blender)
+# Space Shuttle Discovery (Blender)
 
-A full-scale (`1 BU = 1 m`, Z-up) Blender model of the Space Shuttle orbiter, with its crew cabin, payload bay, robot arm and engines, plus the external tank and boosters for the launch phases. An eight-phase animation follows the program from the 1977 glide tests to the last landing in 2011.
+A full-scale (`1 BU = 1 m`, Z-up) Blender model of the Space Shuttle orbiter Discovery (OV-103), with its crew cabin, payload bay, robot arm and engines, plus the external tank and boosters for the launch phases. An eight-phase animation follows Discovery from its 1983 rollout to its last landing in 2011.
 
 ![Space Shuttle](./renders/hero.jpg)
 
 ## Where the shape comes from
 
-The outline is measured from the Historic American Engineering Record's drawings of orbiter Discovery (HAER TX-116-A: starboard elevation, top and bottom plans, forward and aft elevations, crew cabin and payload bay sheets) and the launch stack (HAER TX-116, sheet 3). These are US government works, copied on Wikimedia Commons. The measured numbers live in [`scripts/shapes.py`](./scripts/shapes.py), so they can be checked or corrected in one place. The model has no NASA insignia, flags or orbiter names on it.
+The outline is measured from the Historic American Engineering Record's drawings of orbiter Discovery (HAER TX-116-A: starboard elevation, top and bottom plans, forward and aft elevations, crew cabin and payload bay sheets) and the launch stack (HAER TX-116, sheet 3). These are US government works, copied on Wikimedia Commons. The measured numbers live in [`scripts/shapes.py`](./scripts/shapes.py), so they can be checked or corrected in one place. The model has no NASA insignia, flags or lettering on it.
 
 ## Files
 
@@ -16,7 +16,7 @@ The outline is measured from the Historic American Engineering Record's drawings
 | [`timeline.json`](./timeline.json) | Phases, visibility schedule, camera views, photos and the web page's text. Read by both Blender and the web page |
 | [`scripts/shapes.py`](./scripts/shapes.py) | Dimensions measured from the HAER drawings |
 | [`scripts/build_model.py`](./scripts/build_model.py) | Builds every object from `shapes.py` and saves the `.blend` |
-| [`scripts/animate.py`](./scripts/animate.py) | Keys the eight phases (landing tests, stacking, launch, staging, orbit, Hubble, space station, landing) |
+| [`scripts/animate.py`](./scripts/animate.py) | Keys the eight phases (rollout, stacking, first launch, return to flight, orbit, Hubble, space station, last landing) |
 | [`scripts/render.py`](./scripts/render.py) | Renders the phase stills, card and hero image with Cycles |
 | [`scripts/export_web.py`](./scripts/export_web.py) | Exports the model and its motion to `web/model.glb` |
 | [`photos/`](./photos/) | NASA photos for each phase, with [credits](./photos/CREDITS.md) |

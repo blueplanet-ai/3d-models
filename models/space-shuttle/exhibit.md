@@ -1,11 +1,11 @@
 ---
-title: Space Shuttle
+title: Space Shuttle Discovery
 category: spacecraft
 status: published
-year: "1981–2011"
-sortYear: 1981
-place: NASA, Kennedy Space Center, Florida
-summary: Open the payload bay, look into the two-deck crew cabin, and follow thirty years of flights from the first glide tests to the last landing.
+year: "1984–2011"
+sortYear: 1984
+place: Now at the Smithsonian Udvar-Hazy Center, Virginia
+summary: Open the payload bay of the Shuttle that flew the most missions, look into its two-deck crew cabin, and follow Discovery from its 1983 rollout to its last landing in 2011.
 card: card.jpg
 hero: hero.jpg
 model: model.glb
@@ -30,7 +30,8 @@ specs:
   - { label: Payload bay, value: "60 × 15 ft" }
   - { label: Launch stack height, value: "184 ft" }
   - { label: Weight at liftoff, value: "about 4.5 million lb" }
-  - { label: Missions, value: "135 (1981–2011)" }
+  - { label: Discovery's missions, value: "39 (1984–2011)" }
+  - { label: Time in space, value: "365 days, 5,830 orbits" }
   - { label: Crew, value: "Usually 5 to 7, up to 8" }
 parts:
   - name: Crew cabin
@@ -87,11 +88,15 @@ facts:
   - About 24,000 heat shield tiles covered the orbiter, and nearly every one had a different shape and its own part number.
   - The two solid rocket boosters made about three-quarters of the thrust at liftoff. They parachuted into the ocean and were reused.
   - The external tank was the only big part that was not reused. The first two flew painted white, and later tanks were left bare orange to save weight.
-  - Five orbiters flew in space, Columbia, Challenger, Discovery, Atlantis and Endeavour. Discovery flew the most, 39 missions.
+  - Five orbiters flew in space, Columbia, Challenger, Discovery, Atlantis and Endeavour. Discovery flew the most missions, 39 of the program's 135.
+  - Discovery flew both return-to-flight missions, STS-26 in 1988 after Challenger and STS-114 in 2005 after Columbia.
+  - In 1998 Discovery carried John Glenn back into space at age 77, 36 years after his first orbital flight.
   - Fourteen astronauts died in the Challenger accident in 1986 and the Columbia accident in 2003.
 sources:
-  - title: "NASA: STS-1 mission page"
-    url: https://www.nasa.gov/mission/sts-1/
+  - title: "Space.com: Shuttle Discovery by the numbers"
+    url: https://www.space.com/10938-space-shuttle-discovery-legacy-numbers.html
+  - title: "Smithsonian National Air and Space Museum: Space Shuttle Discovery"
+    url: https://airandspace.si.edu/collection-objects/space-shuttle-discovery/nasm_A20120325000
   - title: "NASA Kennedy Space Center: Space Shuttle era facts (PDF)"
     url: https://www3.nasa.gov/centers/kennedy/pdf/566306main_shuttle-era-facts.pdf
   - title: "NASA: Space Shuttle program overview"
@@ -108,11 +113,11 @@ sources:
 
 ## History
 
-NASA began designing a reusable spacecraft in 1969, as the Apollo Moon landings were winding down. The idea was a winged orbiter that would launch like a rocket, carry crews and large cargo to orbit, and land on a runway so it could fly again.
+Discovery was the third Space Shuttle orbiter built to fly in space, after Columbia and Challenger. Rockwell International rolled it out of its plant in Palmdale, California, in October 1983. It flew for the first time on August 30, 1984, and over the next 27 years it flew 39 missions, more than any other orbiter.
 
-The test orbiter Enterprise flew glide tests off the back of a Boeing 747 in 1977. On April 12, 1981, Columbia launched on STS-1, the first Space Shuttle mission, with John Young and Robert Crippen aboard. Over the next thirty years five orbiters flew 135 missions. They launched and repaired the Hubble Space Telescope, sent probes to Venus and Jupiter, and carried most of the International Space Station into orbit piece by piece.
+Discovery launched the Hubble Space Telescope in 1990 and returned to service it twice. It flew both return-to-flight missions after the two Shuttle accidents: STS-26 in 1988, after Challenger broke apart during launch in 1986, and STS-114 in 2005, after Columbia was lost during reentry in 2003. In 1999 it became the first Shuttle to dock with the International Space Station, and it carried John Glenn back into space in 1998.
 
-Two orbiters and their crews were lost: Challenger during launch in 1986 and Columbia during reentry in 2003. Atlantis landed for the last time on July 21, 2011, ending the program.
+Discovery landed for the last time on March 9, 2011. In April 2012 NASA's 747 carried it to Washington, D.C., and it went on display at the Smithsonian's Steven F. Udvar-Hazy Center in Chantilly, Virginia, where visitors can see it today.
 
 ## How it works
 
@@ -124,4 +129,4 @@ Switch to **Inside** above to see the two-deck **crew cabin** and the payload ba
 
 ## Building it
 
-The shape was measured from the Historic American Engineering Record's measured drawings of the orbiter, which give the side, top, front and rear outlines at full scale. The **Timeline** mode follows eight steps of the program, from the 1977 glide tests to the last landing in 2011. Each step also shows a NASA photo of the real event, so you can compare it with the model. Click a picture to see it larger.
+The shape was measured from the Historic American Engineering Record's measured drawings of Discovery itself, which give the side, top, front and rear outlines at full scale. The **Timeline** mode follows eight moments in Discovery's career, from its 1983 rollout to its last landing in 2011. Each step also shows a NASA photo of the real event, so you can compare it with the model. Click a picture to see it larger.

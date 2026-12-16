@@ -9,7 +9,7 @@ A growing digital museum of famous structures and machines, built in Blender and
 | Model | Status | Folder |
 | :--- | :--- | :--- |
 | [Golden Gate Bridge](https://blueplanet-ai.github.io/blueprint-museum/models/golden-gate-bridge/) | Open: Explore, Inside, Timeline | [`models/golden-gate-bridge`](./models/golden-gate-bridge/) |
-| [Space Shuttle](https://blueplanet-ai.github.io/blueprint-museum/models/space-shuttle/) | Open: Explore, Inside, Timeline | [`models/space-shuttle`](./models/space-shuttle/) |
+| [Space Shuttle Discovery](https://blueplanet-ai.github.io/blueprint-museum/models/space-shuttle/) | Open: Explore, Inside, Timeline | [`models/space-shuttle`](./models/space-shuttle/) |
 | Boeing 747, Artemis SLS and Orion, Great Pyramid, Eiffel Tower | Planned | [`models/`](./models/) |
 
 ## Working on the site
