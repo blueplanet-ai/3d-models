@@ -1,15 +1,7 @@
 ---
-// Simple line drawings for models that don't have a render yet.
-interface Props { category: string; slug: string }
-const { category, slug } = Astro.props;
-const shapes: Record<string, string> = {
-  spacecraft: 'M10 66 C10 56 18 48 30 46 L44 40 L148 40 C152 36 156 34 162 34 L166 34 L170 6 L182 6 L184 34 C186 36 186 38 186 42 L186 72 L32 74 C18 74 10 72 10 66 Z M36 46 L46 42 M54 46 L148 46 M56 74 L120 66 L176 66 M186 44 L198 40 L198 52 L186 50 M186 54 L198 52 L198 64 L186 62 M186 72 L196 76',
-  rocket: 'M100 2 L100 12 M95 20 L100 12 L105 20 Z M95 20 L95 28 L105 28 L105 20 M95 28 L93 34 L107 34 L105 28 M93 34 L93 92 L107 92 L107 34 M80 92 L80 40 C80 34 82 30 84 28 C86 30 88 34 88 40 L88 92 Z M112 92 L112 40 C112 34 114 30 116 28 C118 30 120 34 120 40 L120 92 Z M88 46 L93 46 M107 46 L112 46 M88 84 L93 84 M107 84 L112 84 M78 98 L80 92 L88 92 L90 98 M110 98 L112 92 L120 92 L122 98 M95 96 L96 92 M105 96 L104 92 M100 96 L100 92',
-  aircraft: 'M8 62 C8 52 20 42 36 40 L62 40 C72 40 80 46 90 50 L164 50 L180 16 L192 16 L190 50 L194 54 C186 60 170 66 150 68 L20 68 C12 67 8 65 8 62 Z M166 58 L194 56 M76 64 L124 78 L132 78 L112 64 M84 69 L84 73 M72 77 C72 73 96 73 96 77 C96 81 72 81 72 77 Z M106 76 L106 81 M96 85 C96 81 118 81 118 85 C118 89 96 89 96 85 Z M20 48 L28 46',
-  pyramid: 'M20 96 L100 10 L180 96 Z M100 10 L122 96',
-  tower: 'M100 4 L100 14 M92 14 L108 14 L120 60 L80 60 Z M80 60 L60 98 M120 60 L140 98 M74 74 L126 74 M70 98 C80 82 120 82 130 98',
-  default: 'M40 80 L100 20 L160 80 Z',
-};
-const key = slug.includes('pyramid') ? 'pyramid' : slug.includes('eiffel') ? 'tower' : slug.includes('artemis') || slug.includes('rocket') ? 'rocket' : category in shapes ? category : 'default';
+// Line drawing for models that don't have a render yet. Drawings live in src/lib/sketches.ts.
+import { sketches, fallback } from '../lib/sketches';
+interface Props { slug: string }
+const { slug } = Astro.props;
 ---
-<svg width="200" height="100" viewBox="0 0 200 100" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d={shapes[key]} /></svg>
+<svg width="200" height="100" viewBox="0 0 200 100" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d={sketches[slug] ?? fallback} /></svg>

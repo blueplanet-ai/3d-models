@@ -4,11 +4,15 @@ export type Model = CollectionEntry<'models'>;
 
 const statusOrder = { published: 0, workshop: 1, planned: 2 } as const;
 
-/** Published exhibits first (newest first), then models in the workshop, then planned ones. */
+/** Published exhibits first (newest first), then models in the workshop, then planned ones in build order. */
 export async function getModels(): Promise<Model[]> {
   const all = await getCollection('models');
+  const order = (m: Model) => m.data.order ?? Infinity;
   return all.sort(
-    (a, b) => statusOrder[a.data.status] - statusOrder[b.data.status] || b.data.sortYear - a.data.sortYear,
+    (a, b) =>
+      statusOrder[a.data.status] - statusOrder[b.data.status] ||
+      (a.data.status === 'published' ? 0 : order(a) - order(b)) ||
+      b.data.sortYear - a.data.sortYear,
   );
 }
 

@@ -11,7 +11,7 @@ const badges = [d.parts.length && 'Inside view', d.timeline && 'Timeline'].filte
 const Tag = open ? 'a' : 'div';
 ---
 <Tag class:list={['card', { upcoming: !open }]} href={open ? pageUrl(model) : undefined} data-category={d.category}>
-  {d.card ? <img src={assetUrl(model, `renders/${d.card}`)} alt="" loading="lazy" /> : <div class="placeholder"><Silhouette category={d.category} slug={model.id} /></div>}
+  {d.card ? <img src={assetUrl(model, `renders/${d.card}`)} alt="" loading="lazy" /> : <div class="placeholder"><Silhouette slug={model.id} /></div>}
   <div class="body">
     <div class="meta">{categories[d.category as keyof typeof categories]} · {d.year}</div>
     <h3>{d.title}</h3>
