@@ -31,4 +31,8 @@ The site deploys to GitHub Pages from `main` through [GitHub Actions](./.github/
 
 ## License
 
-[MIT](./LICENSE).
+© 2026 Chuhee Lee.
+
+- **Code** (the site, viewer and tools): [MIT](./LICENSE).
+- **Models, renders and writing** (`.blend` and `.glb` files, renders, timelines and exhibit text): [CC BY-NC 4.0](./LICENSE-CONTENT). Share and adapt them for non-commercial use with credit to "Chuhee Lee, Blueprint Museum".
+- **Historical photos** in `models/*/photos/`: public domain, credited in each folder's `CREDITS.md`.
