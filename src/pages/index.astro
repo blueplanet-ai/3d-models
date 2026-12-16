@@ -3,14 +3,14 @@ import Base from '../layouts/Base.astro';
 import ModelCard from '../components/ModelCard.astro';
 import TimeStrip from '../components/TimeStrip.astro';
 import { categories, site } from '../site.config';
-import { getModels, assetPath, assetUrl, pageUrl, base } from '../lib/models';
+import { getModels, assetUrl, pageUrl, base } from '../lib/models';
 
 const models = await getModels();
 const featured = models.find(m => m.data.status === 'published' && m.data.hero);
 const used = new Set(models.map(m => m.data.category));
 const filters = Object.entries(categories).filter(([key]) => used.has(key));
 ---
-<Base header="overlay" image={featured && assetPath(featured, `renders/${featured.data.hero}`)}>
+<Base header="overlay">
   {featured && (
     <section class="hero">
       <img src={assetUrl(featured, `renders/${featured.data.hero}`)} alt={`${featured.data.title} model`} />
