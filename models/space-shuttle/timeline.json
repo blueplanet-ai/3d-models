@@ -1,0 +1,581 @@
+{
+  "fps": 30,
+  "phases": [
+    {
+      "marker": "P1_1977_Approach_Landing_Tests",
+      "start": 1,
+      "frames": 90,
+      "still": 50,
+      "year": "1977",
+      "short": "Glide tests",
+      "date": "Feb – Oct 1977",
+      "title": "1. Approach and Landing Tests",
+      "desc": "The first orbiter, Enterprise, never went to space. In 1977 it rode on top of a Boeing 747, then was released for five free flights, gliding down to the dry lakebed at Edwards Air Force Base in California to prove that an orbiter could land like an airplane.",
+      "bullets": [
+        "Enterprise flew five free flights between August and October 1977",
+        "A tail cone smoothed the airflow over the dummy engines on the first three",
+        "The orbiter has no engines for landing: every touchdown is a glide"
+      ],
+      "image": "renders/phase1_landing_tests.jpg",
+      "caption": "Render: the orbiter glides in with its gear down and the tail cone fitted.",
+      "view": {
+        "position": [
+          -30,
+          18,
+          112
+        ],
+        "target": [
+          -36,
+          11,
+          0
+        ]
+      },
+      "callouts": [
+        {
+          "text": "Tail cone",
+          "object": "Prop_Tail_Cone",
+          "pos": [
+            0,
+            4,
+            0
+          ]
+        },
+        {
+          "text": "Landing gear",
+          "object": "Gear_Main_Right",
+          "pos": [
+            0,
+            -2,
+            0
+          ]
+        }
+      ],
+      "photo": {
+        "file": "photos/phase1_enterprise_free_flight_1977.jpg",
+        "label": "1977 photo",
+        "caption": "1977: the test orbiter Enterprise glides free after separating from the 747 carrier aircraft, with its tail cone fitted.",
+        "credit": "NASA, public domain.",
+        "source": "NASA Armstrong EC77-8607",
+        "url": "https://commons.wikimedia.org/wiki/File:Enterprise_-_Free_Flight_after_Separation_from_747_(EC77-8607).jpg"
+      }
+    },
+    {
+      "marker": "P2_1981_Stacking",
+      "start": 91,
+      "frames": 90,
+      "still": 175,
+      "year": "1981",
+      "short": "Stacking",
+      "date": "1979 – 1981",
+      "title": "2. Stacking for the First Flight",
+      "desc": "In the Vehicle Assembly Building, cranes lifted the orbiter Columbia upright and bolted it to the side of the external tank, which was already held between the two solid rocket boosters. The whole stack then rode a crawler-transporter to Launch Pad 39A on its mobile launcher platform.",
+      "bullets": [
+        "Stack height: 184 ft (56 m), about as tall as a 15-story building",
+        "The orbiter hangs on the tank at three points; the boosters carry the weight on the pad",
+        "STS-1 and STS-2 used white-painted tanks. From STS-3 on, the foam was left bare orange to save about 600 lb"
+      ],
+      "image": "renders/phase2_stacking.jpg",
+      "caption": "Render: the orbiter is lowered onto the external tank on the mobile launcher platform.",
+      "view": {
+        "position": [
+          62,
+          30,
+          78
+        ],
+        "target": [
+          0,
+          32,
+          0
+        ]
+      },
+      "callouts": [
+        {
+          "text": "External tank",
+          "object": "Tank_External",
+          "pos": [
+            0,
+            12,
+            0
+          ]
+        },
+        {
+          "text": "Solid rocket booster",
+          "object": "Booster_Right",
+          "pos": [
+            0,
+            6,
+            0
+          ]
+        },
+        {
+          "text": "Mobile launcher platform",
+          "object": "Prop_Launch_Platform",
+          "pos": [
+            10,
+            4,
+            0
+          ]
+        }
+      ],
+      "photo": {
+        "file": "photos/phase2_sts1_rollout_1980-12-29.jpg",
+        "label": "1980 photo",
+        "caption": "December 29, 1980: Columbia, stacked on its tank and boosters, rolls out on the crawler toward Launch Pad 39A.",
+        "credit": "NASA, public domain.",
+        "source": "NASA KSC-80PC-0724",
+        "url": "https://commons.wikimedia.org/wiki/File:STS-1_Rollout.jpg"
+      }
+    },
+    {
+      "marker": "P3_1981_First_Launch",
+      "start": 181,
+      "frames": 90,
+      "still": 238,
+      "year": "Apr 1981",
+      "short": "First launch",
+      "date": "April 12, 1981",
+      "title": "3. STS-1: The First Launch",
+      "desc": "John Young and Robert Crippen flew Columbia on the first Space Shuttle mission, twenty years to the day after Yuri Gagarin's flight. It was the first time NASA put a crew on a rocket's maiden launch. The three main engines lit first; six seconds later the boosters ignited and the stack left the pad.",
+      "bullets": [
+        "Liftoff thrust: about 7 million lb, mostly from the two boosters",
+        "Water poured onto the pad soaks up sound that could damage the orbiter",
+        "Columbia landed at Edwards two days later, after 37 orbits"
+      ],
+      "image": "renders/phase3_first_launch.jpg",
+      "caption": "Render: liftoff, with the boosters and the three main engines firing.",
+      "view": {
+        "position": [
+          125,
+          62,
+          175
+        ],
+        "target": [
+          0,
+          62,
+          0
+        ]
+      },
+      "callouts": [
+        {
+          "text": "Main engines (liquid hydrogen and oxygen)",
+          "object": "SSME_1_Center",
+          "pos": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "text": "Boosters (solid fuel)",
+          "object": "Booster_Left",
+          "pos": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "photo": {
+        "file": "photos/phase3_sts1_launch_1981-04-12.jpg",
+        "label": "1981 photo",
+        "caption": "April 12, 1981: Columbia lifts off on STS-1, the first Space Shuttle flight. The tank is still painted white.",
+        "credit": "NASA, public domain.",
+        "source": "NASA S81-30498",
+        "url": "https://commons.wikimedia.org/wiki/File:Space_Shuttle_Columbia_launching.jpg"
+      }
+    },
+    {
+      "marker": "P4_Staging",
+      "start": 271,
+      "frames": 90,
+      "still": 345,
+      "year": "Ascent",
+      "short": "Staging",
+      "date": "Every launch: 2 to 8.5 minutes",
+      "title": "4. Boosters and Tank Fall Away",
+      "desc": "About two minutes after liftoff, with their fuel spent, the boosters separated and parachuted into the Atlantic, where ships towed them home to be refilled. The main engines kept firing from the tank for another six and a half minutes. Then the empty tank was let go and broke up as it fell back through the atmosphere.",
+      "bullets": [
+        "Boosters drop away at about 28 miles up, 2 minutes after liftoff",
+        "Main engine cutoff at 8.5 minutes, at about 17,500 mph",
+        "The tank was the only part that was not reused"
+      ],
+      "image": "renders/phase4_staging.jpg",
+      "caption": "Render: the orbiter pulls away from the empty external tank.",
+      "view": {
+        "position": [
+          30,
+          135,
+          130
+        ],
+        "target": [
+          -10,
+          118,
+          0
+        ]
+      },
+      "callouts": [
+        {
+          "text": "External tank",
+          "object": "Tank_External",
+          "pos": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "text": "Booster separation",
+          "object": "Booster_Left",
+          "pos": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "photo": {
+        "file": "photos/phase4_sts1_booster_separation_1981-04-12.jpg",
+        "label": "1981 photo",
+        "caption": "April 12, 1981: the two spent boosters fall away from Columbia and its tank, about two minutes into STS-1.",
+        "credit": "NASA, public domain.",
+        "source": "NASA, STS-1",
+        "url": "https://commons.wikimedia.org/wiki/File:STS-1_The_Shuttle's_Solid_Rocket_Boosters_break_away_from_Columbia's_External_Tank.jpg"
+      }
+    },
+    {
+      "marker": "P5_1983_In_Orbit",
+      "start": 361,
+      "frames": 90,
+      "still": 440,
+      "year": "1983",
+      "short": "In orbit",
+      "date": "1983 – 1986",
+      "title": "5. Working in Orbit",
+      "desc": "Once in orbit, the crew opened the payload bay doors: their inner panels are radiators that shed the heat of the electronics, so the doors must open soon after reaching orbit. The Canadian-built robot arm could then reach out to release or catch satellites. On STS-7 in 1983, Sally Ride became the first American woman in space and worked the arm.",
+      "bullets": [
+        "Payload bay: 60 ft long and 15 ft across, room for a school bus",
+        "The arm is 50 ft long and has shoulder, elbow and wrist joints",
+        "On January 28, 1986, Challenger broke apart 73 seconds after launch, and its crew of seven were lost. Flights resumed in 1988"
+      ],
+      "image": "renders/phase5_in_orbit.jpg",
+      "caption": "Render: payload bay doors open and the robot arm raised.",
+      "view": {
+        "position": [
+          52,
+          172,
+          30
+        ],
+        "target": [
+          19,
+          156,
+          0
+        ]
+      },
+      "callouts": [
+        {
+          "text": "Payload bay doors and radiators",
+          "object": "Doors_Starboard",
+          "pos": [
+            0,
+            1,
+            0
+          ]
+        },
+        {
+          "text": "Robot arm",
+          "object": "Arm_Lower_Boom",
+          "pos": [
+            0,
+            1,
+            0
+          ]
+        }
+      ],
+      "photo": {
+        "file": "photos/phase5_sts7_challenger_from_spas_1983-06-22.jpg",
+        "label": "1983 photo",
+        "caption": "June 22, 1983: Challenger over the clouds on STS-7, photographed by the free-flying SPAS satellite. The robot arm is out of its stowed position.",
+        "credit": "NASA, public domain.",
+        "source": "NASA GPN-2000-001031",
+        "url": "https://commons.wikimedia.org/wiki/File:Challenger_as_seen_from_SPAS_-_GPN-2000-001031.jpg"
+      }
+    },
+    {
+      "marker": "P6_1990_Hubble",
+      "start": 451,
+      "frames": 90,
+      "still": 515,
+      "year": "1990",
+      "short": "Hubble",
+      "date": "April 24–25, 1990",
+      "title": "6. Releasing the Hubble Space Telescope",
+      "desc": "Discovery carried the Hubble Space Telescope into orbit on STS-31. Astronaut Steven Hawley used the robot arm to lift it out of the payload bay and release it. Shuttle crews returned five times to repair and upgrade Hubble, which keeps working today.",
+      "bullets": [
+        "Hubble: 43 ft long, about 24,500 lb, the size of a school bus",
+        "Its solar arrays unrolled once it was clear of the bay",
+        "Five servicing missions, 1993 to 2009, were all flown by the Shuttle"
+      ],
+      "image": "renders/phase6_hubble.jpg",
+      "caption": "Render: the arm releases the Hubble Space Telescope above the bay.",
+      "view": {
+        "position": [
+          50,
+          178,
+          34
+        ],
+        "target": [
+          18,
+          160,
+          0
+        ]
+      },
+      "callouts": [
+        {
+          "text": "Hubble Space Telescope",
+          "object": "Prop_Hubble_Free",
+          "pos": [
+            0,
+            2.5,
+            0
+          ]
+        }
+      ],
+      "photo": {
+        "file": "photos/phase6_sts31_hubble_on_arm_1990-04-25.jpg",
+        "label": "1990 photo",
+        "caption": "April 25, 1990: Discovery's robot arm holds the Hubble Space Telescope, with its solar arrays unrolled, before release.",
+        "credit": "NASA, public domain.",
+        "source": "NASA STS031-03-009",
+        "url": "https://commons.wikimedia.org/wiki/File:STS-31_Hubble_Space_Telescope_(HST)_(SAs_&_HGAs_deployed)_is_grappled_by_RMS.jpg"
+      }
+    },
+    {
+      "marker": "P7_1998_Space_Station",
+      "start": 541,
+      "frames": 90,
+      "still": 625,
+      "year": "1998–2011",
+      "short": "Space station",
+      "date": "1998 – 2011",
+      "title": "7. Building the International Space Station",
+      "desc": "Thirty-seven Shuttle flights carried modules, trusses and solar arrays to build the International Space Station. A docking system in the front of the payload bay let the orbiter latch onto the station so crews and cargo could move between them.",
+      "bullets": [
+        "Docking system: an airlock with a docking ring on top, added for the Mir and ISS missions",
+        "The orbiter's arm and the station's arm handed large parts to each other",
+        "On February 1, 2003, Columbia broke apart during reentry, and its crew of seven were lost. Flights resumed in 2005"
+      ],
+      "image": "renders/phase7_space_station.jpg",
+      "caption": "Render: the orbiter docked to a section of the space station.",
+      "view": {
+        "position": [
+          72,
+          174,
+          64
+        ],
+        "target": [
+          16,
+          170,
+          0
+        ]
+      },
+      "callouts": [
+        {
+          "text": "Docking system",
+          "object": "PayloadBay_Docking_System",
+          "pos": [
+            0,
+            2,
+            0
+          ]
+        },
+        {
+          "text": "Space station",
+          "object": "Prop_Space_Station",
+          "pos": [
+            0,
+            12,
+            0
+          ]
+        }
+      ],
+      "photo": {
+        "file": "photos/phase7_sts135_atlantis_approaches_iss_2011-07-10.jpg",
+        "label": "2011 photo",
+        "caption": "July 10, 2011: Atlantis approaches the International Space Station on STS-135, with a cargo module in its open payload bay.",
+        "credit": "NASA, public domain.",
+        "source": "NASA ISS028-E-015564",
+        "url": "https://commons.wikimedia.org/wiki/File:STS-135_Atlantis_approaches_the_ISS.jpg"
+      }
+    },
+    {
+      "marker": "P8_2011_Final_Landing",
+      "start": 631,
+      "frames": 90,
+      "still": 720,
+      "year": "Jul 2011",
+      "short": "Last landing",
+      "date": "July 21, 2011",
+      "title": "8. Wheels Stop: The Last Landing",
+      "desc": "After 135 missions, Atlantis touched down at Kennedy Space Center before dawn on July 21, 2011, ending the program. Reentry heated the black belly tiles to about 2,300 °F, and the orbiter glided home with no engine power, flaring at the last moment and opening a drag chute on the runway.",
+      "bullets": [
+        "135 missions, 355 people flown, 542 million miles traveled",
+        "Landing speed: about 215 mph",
+        "Retired orbiters are on display in Florida, Virginia and California; Enterprise is in New York"
+      ],
+      "image": "renders/phase8_final_landing.jpg",
+      "caption": "Render: touchdown on the runway with the drag chute out.",
+      "view": {
+        "position": [
+          32,
+          12,
+          62
+        ],
+        "target": [
+          -8,
+          6,
+          0
+        ]
+      },
+      "callouts": [
+        {
+          "text": "Drag chute",
+          "object": "Prop_Drag_Chute",
+          "pos": [
+            -28,
+            3,
+            0
+          ]
+        },
+        {
+          "text": "Black heat-shield tiles",
+          "object": "Fuselage_Forward",
+          "pos": [
+            0,
+            -1,
+            2
+          ]
+        }
+      ],
+      "photo": {
+        "file": "photos/phase8_sts135_final_landing_2011-07-21.jpg",
+        "label": "2011 photo",
+        "caption": "July 21, 2011: Atlantis rolls out at Kennedy Space Center before dawn, ending the last Space Shuttle mission.",
+        "credit": "NASA, public domain.",
+        "source": "NASA, STS-135",
+        "url": "https://commons.wikimedia.org/wiki/File:NASA_shuttle_Atlantis_STS-135_final_landing.jpg"
+      }
+    }
+  ],
+  "visibility": [
+    [
+      "Prop_Lakebed",
+      1,
+      91
+    ],
+    [
+      "Prop_Tail_Cone",
+      1,
+      91
+    ],
+    [
+      "Tank_External",
+      91,
+      361
+    ],
+    [
+      "Booster_Left",
+      91,
+      361
+    ],
+    [
+      "Booster_Right",
+      91,
+      361
+    ],
+    [
+      "Prop_Launch_Platform",
+      91,
+      271
+    ],
+    [
+      "Prop_Pad_Surface",
+      91,
+      271
+    ],
+    [
+      "Prop_Plume_SSME_1_Center",
+      186,
+      323
+    ],
+    [
+      "Prop_Plume_SSME_2_Left",
+      186,
+      323
+    ],
+    [
+      "Prop_Plume_SSME_3_Right",
+      186,
+      323
+    ],
+    [
+      "Prop_Plume_Booster_Left",
+      196,
+      286
+    ],
+    [
+      "Prop_Plume_Booster_Right",
+      196,
+      286
+    ],
+    [
+      "Prop_Launch_Smoke",
+      192,
+      271
+    ],
+    [
+      "Prop_Earth",
+      361,
+      649
+    ],
+    [
+      "Prop_Hubble_Stowed",
+      451,
+      471
+    ],
+    [
+      "Prop_Hubble_Grappled",
+      471,
+      506
+    ],
+    [
+      "Prop_Hubble_Free",
+      506,
+      541
+    ],
+    [
+      "Prop_Space_Station",
+      561,
+      631
+    ],
+    [
+      "PayloadBay_Docking_System",
+      541,
+      null
+    ],
+    [
+      "Env_Runway",
+      649,
+      null
+    ],
+    [
+      "Env_Runway_Markings",
+      649,
+      null
+    ],
+    [
+      "Prop_Drag_Chute",
+      703,
+      null
+    ]
+  ]
+}
