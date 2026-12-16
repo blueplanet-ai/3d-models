@@ -96,7 +96,14 @@ const repoFolder = `https://github.com/blueplanet-ai/blueprint-museum/tree/main/
               <h2 class="phase-title" data-phase-title></h2>
               <p class="phase-desc" data-phase-desc></p>
               <ul class="phase-bullets" data-phase-bullets></ul>
-              <figure class="phase-fig"><img data-phase-img alt="" /><figcaption data-phase-caption></figcaption></figure>
+              <figure class="phase-fig">
+                <div class="seg fig-seg" data-fig-views hidden>
+                  <button data-fig-view="photo" aria-pressed="true"></button>
+                  <button data-fig-view="render" aria-pressed="false">3D model</button>
+                </div>
+                <img data-phase-img alt="" />
+                <figcaption><span data-phase-caption></span> <span class="credit" data-phase-credit></span></figcaption>
+              </figure>
             </div>
           )}
         </aside>
@@ -235,6 +242,12 @@ const repoFolder = `https://github.com/blueplanet-ai/blueprint-museum/tree/main/
   .phase-fig { margin: 0; }
   .phase-fig img { border-radius: 10px; aspect-ratio: 16 / 9; object-fit: cover; width: 100%; }
   .phase-fig figcaption { font-size: 12px; color: var(--faint); margin-top: 6px; }
+  .phase-fig img:global(.is-photo) { aspect-ratio: 4 / 3; } /* archive photos are squarer than the renders */
+  .phase-fig .credit { display: block; margin-top: 3px; font-size: 11px; }
+  .phase-fig .credit:empty { display: none; }
+  .fig-seg { margin-bottom: 8px; }
+  .fig-seg[hidden] { display: none; }
+  .fig-seg button { padding: 7px; font-size: 13px; }
   .timeline-bar { margin-top: 14px; display: flex; flex-direction: column; gap: 12px; }
   .timeline-bar[hidden] { display: none; }
   .milestones { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 6px; }

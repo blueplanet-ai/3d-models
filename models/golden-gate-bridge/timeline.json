@@ -18,6 +18,14 @@
       ],
       "image": "renders/phase1_trestle_piers.jpg",
       "caption": "South access trestle and derrick barges at the South Pier site.",
+      "photo": {
+        "file": "photos/phase1_north_pier_1934-01-05.jpg",
+        "label": "1934 photo",
+        "caption": "January 5, 1934: the finished north pier at the Marin shore, with the first tower sections and a creeper crane on it.",
+        "credit": "U.S. Army Air Corps, public domain.",
+        "source": "National Archives 18-AA-24-24",
+        "url": "https://catalog.archives.gov/id/23935579"
+      },
       "view": {
         "position": [-92, 16, 42],
         "target": [-62, 2, 0]
@@ -52,6 +60,14 @@
       ],
       "image": "renders/phase2_fender_anchorages.jpg",
       "caption": "South Pier inside its elliptical fender, with derrick barges alongside.",
+      "photo": {
+        "file": "photos/phase2_trestle_south_pier_1934-06-01.jpg",
+        "label": "1934 photo",
+        "caption": "June 1, 1934: the access trestle runs out to the south pier site, and the San Francisco pylons and anchorage take shape in the foreground. The north tower stands across the strait.",
+        "credit": "U.S. Army Air Corps, public domain.",
+        "source": "National Archives 18-AA-24-26",
+        "url": "https://catalog.archives.gov/id/23935583"
+      },
       "view": {
         "position": [-90, 22, 54],
         "target": [-45, 4, 0]
@@ -86,6 +102,14 @@
       ],
       "image": "renders/phase3_towers_creeper_cranes.jpg",
       "caption": "South Tower near full height, with its creeper crane on top.",
+      "photo": {
+        "file": "photos/phase3_north_tower_1934-03-04.jpg",
+        "label": "1934 photo",
+        "caption": "March 4, 1934: the north tower climbs above Lime Point, with its creeper crane on top.",
+        "credit": "U.S. Army Air Corps, public domain.",
+        "source": "National Archives 18-AA-24-25",
+        "url": "https://catalog.archives.gov/id/23935581"
+      },
       "view": {
         "position": [-32, 18, 44],
         "target": [-64, 13, 0]
@@ -120,6 +144,14 @@
       ],
       "image": "renders/phase4_cable_spinning.jpg",
       "caption": "Catwalks and main cables at midspan during cable spinning.",
+      "photo": {
+        "file": "photos/phase4_cables_1936-01-28.jpg",
+        "label": "1936 photo",
+        "caption": "January 28, 1936: the catwalks and main cables hang between both towers, seen from above the Marin pylons.",
+        "credit": "U.S. Army Air Corps, public domain.",
+        "source": "National Archives 18-AA-24-21",
+        "url": "https://catalog.archives.gov/id/23935573"
+      },
       "view": {
         "position": [10, 22, 50],
         "target": [0, 14, 0]
@@ -154,6 +186,14 @@
       ],
       "image": "renders/phase5_truss_safety_net.jpg",
       "caption": "Stiffening truss, deck traveler crane, and safety net.",
+      "photo": {
+        "file": "photos/phase5_deck_truss_1936-11-12.jpg",
+        "label": "1936 photo",
+        "caption": "November 12, 1936: deck traveler cranes close the last gap in the stiffening truss as the carriers Lexington, Ranger and Saratoga pass under.",
+        "credit": "U.S. Navy, public domain.",
+        "source": "Naval History and Heritage Command NH 51386",
+        "url": "https://www.history.navy.mil/our-collections/photography/numerical-list-of-images/nhhc-series/nh-series/NH-51000/NH-51386.html"
+      },
       "view": {
         "position": [-30, 13, 38],
         "target": [-12, 7, 0]
@@ -188,6 +228,14 @@
       ],
       "image": "renders/phase6_arch_paving.jpg",
       "caption": "South pylons and anchorage, paved deck, and painting gantries on the towers.",
+      "photo": {
+        "file": "photos/phase6_finished_bridge_1937-05.jpg",
+        "label": "1937 photo",
+        "caption": "May 1937: Navy patrol planes fly over the finished south end, with the arch over Fort Point at left. The road is still empty of traffic.",
+        "credit": "U.S. Navy, public domain.",
+        "source": "National Archives 80-G-418203",
+        "url": "https://www.history.navy.mil/our-collections/photography/numerical-list-of-images/nhhc-series/nh-series/80-G-418000/80-G-418203.html"
+      },
       "view": {
         "position": [-78, 13, 58],
         "target": [-100, 7, 0]
