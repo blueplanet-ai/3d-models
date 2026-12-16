@@ -142,6 +142,22 @@ export async function createTimeline(o: {
     }
   }
 
+  // Clicking the picture opens it large, with its caption and credit.
+  const lightbox = $('[data-lightbox]') as HTMLDialogElement;
+  $('[data-fig-zoom]').addEventListener('click', () => {
+    const img = $('[data-phase-img]') as HTMLImageElement;
+    const big = $('[data-lightbox-img]') as HTMLImageElement;
+    big.src = img.src;
+    big.alt = img.alt;
+    const credit = Object.assign(document.createElement('span'), { className: 'credit' });
+    credit.append(...[...$('[data-phase-credit]').childNodes].map(n => n.cloneNode(true)));
+    $('[data-lightbox-caption]').replaceChildren($('[data-phase-caption]').textContent ?? '', credit);
+    setAutoPlay(false);
+    lightbox.showModal();
+  });
+  $('[data-lightbox-close]').addEventListener('click', () => lightbox.close());
+  lightbox.addEventListener('click', e => { if (e.target === lightbox) lightbox.close(); }); // click outside the picture
+
   const autoBtn = $('[data-autoplay]');
   function setAutoPlay(on: boolean) {
     autoPlay = on;
