@@ -1,0 +1,1318 @@
+"""
+Build the Space Shuttle model from scratch and save it as space_shuttle.blend.
+
+    blender -b --python-exit-code 1 -P scripts/build_model.py
+    (or, with the `bpy` Python module: python scripts/build_model.py)
+
+The orbiter's shape comes from the measurements in shapes.py, taken from NASA's engineering
+record drawings of Discovery. Running it again rebuilds the whole scene, so edit the numbers there
+and rerun rather than editing the mesh by hand. animate.py adds the timeline motion afterwards.
+
+Blender axes: X toward the orbiter's nose, Y toward the left (port) wing, Z up. 1 unit = 1 m.
+The orbiter stands on its landing gear at the origin; the launch stack is built beside it.
+"""
+
+import math
+import os
+import random
+import sys
+
+import bpy
+import bmesh
+from mathutils import Matrix, Vector, noise
+from mathutils.bvhtree import BVHTree
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import shapes as S  # noqa: E402
+
+MODEL_DIR = os.path.dirname(HERE)
+BLEND = os.path.join(MODEL_DIR, "space_shuttle.blend")
+NOSE_X = 18.52  # Blender X of the nose tip, so the orbiter is centered on the origin
+
+
+# ------------------------------------------------------------------------------------------
+# Small math helpers
+# ------------------------------------------------------------------------------------------
+
+def pchip(table):
+    """Smooth, overshoot-free interpolation through (x, y) points (Fritsch-Carlson)."""
+    xs = [p[0] for p in table]
+    ys = [p[1] for p in table]
+    n = len(xs)
+    d = [(ys[i + 1] - ys[i]) / (xs[i + 1] - xs[i]) for i in range(n - 1)]
+    m = [0.0] * n
+    m[0], m[-1] = d[0], d[-1]
+    for i in range(1, n - 1):
+        if d[i - 1] * d[i] <= 0:
+            m[i] = 0.0
+        else:
+            w1 = 2 * (xs[i + 1] - xs[i]) + (xs[i] - xs[i - 1])
+            w2 = (xs[i + 1] - xs[i]) + 2 * (xs[i] - xs[i - 1])
+            m[i] = (w1 + w2) / (w1 / d[i - 1] + w2 / d[i])
+
+    def f(x):
+        if x <= xs[0]:
+            return ys[0] + m[0] * (x - xs[0]) if n > 1 and False else ys[0]
+        if x >= xs[-1]:
+            return ys[-1]
+        i = max(j for j in range(n - 1) if xs[j] <= x)
+        h = xs[i + 1] - xs[i]
+        t = (x - xs[i]) / h
+        h00 = 2 * t ** 3 - 3 * t ** 2 + 1
+        h10 = t ** 3 - 2 * t ** 2 + t
+        h01 = -2 * t ** 3 + 3 * t ** 2
+        h11 = t ** 3 - t ** 2
+        return h00 * ys[i] + h10 * h * m[i] + h01 * ys[i + 1] + h11 * h * m[i + 1]
+    return f
+
+
+def lerp_table(table, x):
+    if x <= table[0][0]:
+        return table[0][1]
+    for (x0, y0), (x1, y1) in zip(table, table[1:]):
+        if x <= x1:
+            return y0 + (y1 - y0) * (x - x0) / (x1 - x0)
+    return table[-1][1]
+
+
+def L(x, y, z):
+    """Drawing coordinates (aft from nose, port, up) to the orbiter's Blender coordinates."""
+    return Vector((NOSE_X - x, y, z))
+
+
+def srgb(r, g, b):
+    def c(v):
+        v /= 255.0
+        return v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
+    return (c(r), c(g), c(b), 1.0)
+
+
+# ------------------------------------------------------------------------------------------
+# Scene and materials
+# ------------------------------------------------------------------------------------------
+
+def reset_scene():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    scene = bpy.context.scene
+    scene.unit_settings.system = 'METRIC'
+    scene.render.fps = 30
+    scene.frame_start, scene.frame_end = 1, 720
+    for name in ("Orbiter", "Stack", "Props", "Environment"):
+        scene.collection.children.link(bpy.data.collections.new(name))
+
+
+MATS = {}
+
+
+def material(name, color, rough=0.7, metal=0.0, emission=None, strength=0.0, alpha=1.0, vcol=False):
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    tree = m.node_tree
+    bsdf = next(n for n in tree.nodes if n.type == 'BSDF_PRINCIPLED')
+    bsdf.inputs["Base Color"].default_value = color
+    bsdf.inputs["Roughness"].default_value = rough
+    bsdf.inputs["Metallic"].default_value = metal
+    if emission:
+        bsdf.inputs["Emission Color"].default_value = emission
+        bsdf.inputs["Emission Strength"].default_value = strength
+    if alpha < 1.0:
+        bsdf.inputs["Alpha"].default_value = alpha
+        m.surface_render_method = 'BLENDED'
+    if vcol:
+        node = tree.nodes.new('ShaderNodeVertexColor')
+        node.layer_name = "Color"
+        tree.links.new(node.outputs["Color"], bsdf.inputs["Base Color"])
+    m.diffuse_color = color
+    MATS[name] = m
+    return m
+
+
+def make_materials():
+    material("Tile_White", srgb(226, 224, 216), 0.8)  # LRSI and FRSI blankets on the upper surfaces
+    material("Tile_Black", srgb(20, 20, 22), 0.85)  # HRSI tiles on the belly and leading areas
+    material("RCC_Gray", srgb(72, 72, 74), 0.6)  # reinforced carbon-carbon nose cap and wing edges
+    material("Window", srgb(12, 16, 22), 0.12, 0.1)
+    material("Bay_Liner", srgb(176, 178, 180), 0.75)
+    material("Radiator", srgb(214, 220, 228), 0.3, 0.35)
+    material("Nozzle", srgb(178, 176, 172), 0.42, 0.55)
+    material("Nozzle_Inside", srgb(40, 38, 36), 0.5, 0.6)
+    material("Engine_Metal", srgb(120, 116, 110), 0.45, 0.85)
+    material("Engine_Dark", srgb(52, 52, 54), 0.5, 0.5)
+    material("Cabin_Wall", srgb(190, 192, 188), 0.8)
+    material("Cabin_Panel", srgb(48, 50, 54), 0.6)
+    material("Cabin_Screen", srgb(60, 110, 140), 0.3, 0.0, srgb(70, 140, 180), 0.6)
+    material("Cabin_Seat", srgb(118, 112, 100), 0.8)
+    material("Cabin_Locker", srgb(206, 206, 200), 0.7)
+    material("Gear_Metal", srgb(185, 185, 188), 0.35, 0.85)
+    material("Tire", srgb(22, 22, 22), 0.9)
+    material("Arm_White", srgb(232, 230, 222), 0.8)
+    material("Arm_Joint", srgb(70, 72, 76), 0.5, 0.4)
+    material("Tank_Foam", srgb(196, 104, 46), 0.85)  # sprayed-on foam insulation
+    material("Tank_Intertank", srgb(168, 96, 52), 0.8)
+    material("Tank_Metal", srgb(150, 150, 150), 0.4, 0.7)
+    material("Booster_White", srgb(232, 232, 228), 0.6)
+    material("Booster_Dark", srgb(58, 58, 60), 0.6, 0.3)
+    material("Power_Tank", srgb(205, 205, 200), 0.4, 0.5)
+    material("Power_Cell", srgb(120, 124, 130), 0.5, 0.4)
+    material("Plume_Core", srgb(255, 230, 190), 0.5, 0.0, srgb(255, 214, 150), 18.0)
+    material("Plume_SRB", srgb(255, 200, 120), 0.5, 0.0, srgb(255, 176, 80), 14.0)
+    material("Plume_Blue", srgb(150, 170, 255), 0.5, 0.0, srgb(160, 180, 255), 4.0, alpha=0.55)
+    material("Smoke", srgb(205, 200, 192), 1.0)
+    material("Pad_Concrete", srgb(150, 148, 140), 0.95)
+    material("MLP_Steel", srgb(78, 80, 84), 0.7, 0.2)
+    material("Trench", srgb(20, 20, 20), 1.0)
+    material("Runway", srgb(92, 92, 90), 0.95)
+    material("Runway_Paint", srgb(235, 235, 230), 0.8)
+    material("Lakebed", srgb(196, 178, 146), 1.0)
+    material("Foil_Silver", srgb(205, 205, 210), 0.25, 1.0)
+    material("Solar_Blue", srgb(32, 44, 92), 0.25, 0.4)
+    material("Solar_Gold", srgb(150, 104, 52), 0.35, 0.5)
+    material("ISS_White", srgb(225, 225, 222), 0.6)
+    material("Chute", srgb(240, 236, 228), 0.9)
+    material("Chute_Orange", srgb(230, 110, 40), 0.9)
+    material("Earth", srgb(255, 255, 255), 0.6, vcol=True)
+    material("Cone_White", srgb(236, 236, 234), 0.6)
+
+
+# ------------------------------------------------------------------------------------------
+# Mesh helpers
+# ------------------------------------------------------------------------------------------
+
+def new_object(name, verts, faces, mats, face_mats=None, collection="Orbiter", parent=None,
+               origin=None, smooth_angle=35.0, solidify=0.0, rule=None, cuts=()):
+    """Create a mesh object. verts are Blender-space Vectors (in the parent's space).
+    origin moves the object's pivot (e.g. a hinge) without moving the geometry."""
+    origin = Vector(origin) if origin is not None else Vector((0, 0, 0))
+    mesh = bpy.data.meshes.new(name)
+    mesh.from_pydata([tuple(Vector(v) - origin) for v in verts], [], faces)
+    for m in mats:
+        mesh.materials.append(MATS[m])
+    if face_mats:
+        for poly, mi in zip(mesh.polygons, face_mats):
+            poly.material_index = mi
+    bm = bmesh.new()
+    bm.from_mesh(mesh)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+    # Cut along tile-color boundaries first, so the colors change along clean lines.
+    for axis, value in cuts:
+        co = Vector((NOSE_X - value, 0, 0)) if axis == 'x' else Vector((0, value, 0)) if axis == 'y' else Vector((0, 0, value))
+        no = Vector((1, 0, 0)) if axis == 'x' else Vector((0, 1, 0)) if axis == 'y' else Vector((0, 0, 1))
+        geom = bm.verts[:] + bm.edges[:] + bm.faces[:]
+        bmesh.ops.bisect_plane(bm, geom=geom, plane_co=co - origin, plane_no=no)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.normal_update()
+    if rule is not None:
+        for f in bm.faces:
+            c = f.calc_center_median() + origin
+            n = f.normal
+            f.material_index = rule(to_drawing(c), Vector((-n.x, n.y, n.z)))
+    limit = math.radians(smooth_angle)
+    for f in bm.faces:
+        f.smooth = True
+    for e in bm.edges:
+        if len(e.link_faces) == 2:
+            a, b = e.link_faces
+            if a.normal.angle(b.normal, 0.0) > limit or a.material_index != b.material_index:
+                e.smooth = False
+    bm.to_mesh(mesh)
+    bm.free()
+    obj = bpy.data.objects.new(name, mesh)
+    bpy.data.collections[collection].objects.link(obj)
+    if parent is not None:
+        obj.parent = parent
+    obj.location = origin
+    if solidify:
+        mod = obj.modifiers.new("Shell", 'SOLIDIFY')
+        mod.thickness = solidify
+        mod.offset = -1.0
+        mod.use_even_offset = True
+        mod.use_rim = True
+    return obj
+
+
+def grid_faces(rows, cols, closed=True):
+    """Quads joining `rows` rings of `cols` points each."""
+    faces = []
+    for r in range(rows - 1):
+        for c in range(cols if closed else cols - 1):
+            c2 = (c + 1) % cols
+            faces.append((r * cols + c, r * cols + c2, (r + 1) * cols + c2, (r + 1) * cols + c))
+    return faces
+
+
+def loft(rings, cap_start=True, cap_end=True, closed=True):
+    """Verts and faces for a tube through rings of equal length; a ring may be a single point."""
+    n = max(len(r) for r in rings)
+    verts, faces = [], []
+    index = []
+    for ring in rings:
+        if len(ring) == 1:
+            index.append([len(verts)] * n)
+            verts.append(ring[0])
+        else:
+            index.append(list(range(len(verts), len(verts) + n)))
+            verts.extend(ring)
+    for a, b in zip(index, index[1:]):
+        for c in range(n if closed else n - 1):
+            c2 = (c + 1) % n
+            quad = [a[c], a[c2], b[c2], b[c]]
+            uniq = []
+            for q in quad:
+                if q not in uniq:
+                    uniq.append(q)
+            if len(uniq) >= 3:
+                faces.append(tuple(uniq))
+    if closed:
+        if cap_start and len(set(index[0])) > 1:
+            faces.append(tuple(reversed(index[0])))
+        if cap_end and len(set(index[-1])) > 1:
+            faces.append(tuple(index[-1]))
+    return verts, faces
+
+
+def lathe(profile, segments=32, base=Vector((0, 0, 0)), axis=Vector((0, 0, 1)), start_cap=True, end_cap=True):
+    """Revolve [(r, h), ...] around `axis` through `base`."""
+    axis = Vector(axis).normalized()
+    ref = Vector((1, 0, 0)) if abs(axis.x) < 0.9 else Vector((0, 1, 0))
+    u = axis.cross(ref).normalized()
+    v = axis.cross(u).normalized()
+    rings = []
+    for r, h in profile:
+        c = Vector(base) + axis * h
+        if r < 1e-6:
+            rings.append([c])
+        else:
+            rings.append([c + (u * math.cos(2 * math.pi * k / segments) + v * math.sin(2 * math.pi * k / segments)) * r
+                          for k in range(segments)])
+    return loft(rings, start_cap, end_cap)
+
+
+def box(cx, cy, cz, sx, sy, sz):
+    """Axis-aligned box in Blender space: center and full sizes."""
+    hx, hy, hz = sx / 2, sy / 2, sz / 2
+    v = [Vector((cx + dx * hx, cy + dy * hy, cz + dz * hz)) for dx in (-1, 1) for dy in (-1, 1) for dz in (-1, 1)]
+    f = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
+    return v, f
+
+
+def combine(parts):
+    """Join several (verts, faces[, material index]) parts into one vert/face/material list."""
+    verts, faces, mats = [], [], []
+    for part in parts:
+        pv, pf = part[0], part[1]
+        mi = part[2] if len(part) > 2 else 0
+        off = len(verts)
+        verts.extend(pv)
+        for f in pf:
+            faces.append(tuple(i + off for i in f))
+            mats.append(mi)
+    return verts, faces, mats
+
+
+def transform(verts, matrix):
+    return [matrix @ Vector(v) for v in verts]
+
+
+def face_centers(verts, faces):
+    out = []
+    for f in faces:
+        c = Vector((0, 0, 0))
+        for i in f:
+            c += Vector(verts[i])
+        out.append(c / len(f))
+    return out
+
+
+def face_normals(verts, faces):
+    out = []
+    for f in faces:
+        a, b, c = (Vector(verts[i]) for i in f[:3])
+        n = (b - a).cross(c - a)
+        out.append(n.normalized() if n.length > 1e-12 else Vector((0, 0, 1)))
+    return out
+
+
+# ------------------------------------------------------------------------------------------
+# Orbiter: fuselage
+# ------------------------------------------------------------------------------------------
+
+top_z = pchip(S.FUS_TOP)
+bottom_z = pchip(S.FUS_BOTTOM)
+half_w = pchip(S.FUS_HALF_WIDTH)
+shoulder_z = pchip(S.FUS_SHOULDER)
+
+
+def fuselage_profile(x, q=14, upper_only=False, lower_only=False, inset=0.0):
+    """Cross-section at station x as (y, z) points, from the top centerline around the port side,
+    under the belly and up the starboard side. The roof is an ellipse (the payload bay doors
+    are a 15 ft circle); the lower sides are a boxy superellipse."""
+    w = max(half_w(x) - inset, 0.005)
+    zt = top_z(x) - inset
+    zb = bottom_z(x) + inset
+    zs = min(max(shoulder_z(x), zb + 0.01), zt - 0.01)
+    n_low = 2.3 + min(x, 4.0) / 4.0 * 2.7  # rounder near the nose, boxier along the bay
+    n_up = 2.0 if x > 7.5 else 2.0 + 0.35 * max(0.0, 1 - abs(x - 6.2) / 1.6)
+    upper = []
+    for k in range(q + 1):
+        t = math.pi / 2 * (1 - k / q)  # from the top (pi/2) down to the shoulder (0)
+        c, s = max(math.cos(t), 0.0), max(math.sin(t), 0.0)
+        upper.append((w * c ** (2 / n_up), zs + (zt - zs) * s ** (2 / n_up)))
+    lower = []
+    for k in range(1, q + 1):
+        t = math.pi / 2 * k / q
+        c, s = max(math.cos(t), 0.0), max(math.sin(t), 0.0)
+        lower.append((w * c ** (2 / n_low), zs - (zs - zb) * s ** (2 / n_low)))
+    port = upper + lower  # top center ... bottom center, on the port side
+    if upper_only:
+        return upper
+    if lower_only:
+        return [upper[-1]] + lower
+    starboard = [(-y, z) for (y, z) in reversed(port[1:-1])]
+    return port + starboard
+
+
+FUSELAGE_CUTS = [('x', 0.55), ('x', 5.0), ('x', 6.2), ('x', 6.6), ('x', 12.9), ('z', 4.0), ('z', 5.95),
+                 ('z', 6.25), ('z', 7.25), ('y', 2.0), ('y', -2.0)]
+
+
+def fuselage_material(c, n):
+    """Pick the tile color for a fuselage face from its drawing position (x, y, z) and normal."""
+    x, y, z = c
+    if x < 0.55:
+        return 2  # RCC nose cap
+    if n.z < -0.35:
+        return 1  # belly
+    if x < 6.2 and z < 6.25:
+        return 1
+    if 6.2 <= x < 12.9 and z < 5.95:
+        return 1
+    if 5.0 <= x <= 6.6 and z > 7.25 and abs(y) < 2.0:
+        return 1  # dark frame around the windshield
+    if z < 4.0:
+        return 1
+    if x > S.STATION_AFT_END - 0.05 and n.x > 0.7:
+        return 1  # aft heat shield (n is in drawing axes: +x is aft)
+    return 0
+
+
+def to_drawing(v):
+    return Vector((NOSE_X - v.x, v.y, v.z))
+
+
+def assign_by_position(verts, faces, rule):
+    mats = []
+    for c, n in zip(face_centers(verts, faces), face_normals(verts, faces)):
+        mats.append(rule(to_drawing(c), Vector((-n.x, n.y, n.z))))
+    return mats
+
+
+def build_fuselage(root):
+    q = 26
+    # Forward fuselage: nose to the payload bay's forward bulkhead, closed.
+    xs = [0.03, 0.08, 0.15, 0.25, 0.4, 0.55, 0.7, 0.85, 1.0, 1.15]
+    x = 1.15
+    while x < S.STATION_PAYLOAD_BAY[0] - 0.12:
+        x = round(x + 0.12, 3)
+        xs.append(x)
+    xs[-1] = S.STATION_PAYLOAD_BAY[0]
+    rings = [[L(0.0, 0.0, 4.65)]]
+    for x in xs:
+        rings.append([L(x, y, z) for (y, z) in fuselage_profile(x, 26)])
+    v, f = loft(rings, cap_start=False, cap_end=True)
+    new_object("Fuselage_Forward", v, f, ["Tile_White", "Tile_Black", "RCC_Gray"], parent=root, solidify=0.06,
+               cuts=FUSELAGE_CUTS, rule=fuselage_material)
+
+    # Mid fuselage: the payload bay's sides and floor, open on top for the doors.
+    x0, x1 = S.STATION_PAYLOAD_BAY
+    xs = [x0 + (x1 - x0) * i / 18 for i in range(19)]
+    rings = []
+    for x in xs:
+        prof = fuselage_profile(x, q)
+        lower = [p for p in prof if p[1] <= S.DOOR_HINGE[1] + 1e-6]
+        rings.append([L(x, y, z) for (y, z) in lower])
+    v, f = loft(rings, closed=False)
+    new_object("Fuselage_Mid", v, f, ["Tile_White", "Tile_Black", "RCC_Gray"], parent=root, solidify=0.06,
+               cuts=FUSELAGE_CUTS, rule=fuselage_material)
+
+    # Aft fuselage: holds the main engines; closed by the base heat shield.
+    xs = [x1 + (S.STATION_AFT_END - x1) * i / 10 for i in range(11)]
+    rings = [[L(x, y, z) for (y, z) in fuselage_profile(x, q)] for x in xs]
+    v, f = loft(rings)
+    new_object("Fuselage_Aft", v, f, ["Tile_White", "Tile_Black", "RCC_Gray"], parent=root, solidify=0.06,
+               cuts=FUSELAGE_CUTS, rule=fuselage_material)
+
+    # Payload bay doors: two halves of the roof arc, hinged at the sills.
+    for side, sign in (("Port", 1), ("Starboard", -1)):
+        rings = []
+        for x in [x0 + (x1 - x0) * i / 18 for i in range(19)]:
+            up = fuselage_profile(x, 16, upper_only=True)  # from top center to the port hinge
+            rings.append([L(x, sign * y, z) for (y, z) in up])
+        v, f = loft(rings, closed=False)
+        obj = new_object(f"Doors_{side}", v, f, ["Tile_White"], parent=root, solidify=0.05,
+                         origin=Vector((NOSE_X - (x0 + x1) / 2, sign * S.DOOR_HINGE[0], S.DOOR_HINGE[1])))
+        # Radiator panels line the inside of the forward doors.
+        rings = []
+        for x in [x0 + 0.2 + (x0 + 9.2 - x0 - 0.2) * i / 8 for i in range(9)]:
+            up = fuselage_profile(x, 16, upper_only=True, inset=0.08)[3:15]
+            rings.append([L(x, sign * y, z) for (y, z) in up])
+        v, f = loft(rings, closed=False)
+        rad = new_object(f"Doors_{side}_Radiator", v, f, ["Radiator"], parent=obj, solidify=0.03,
+                         origin=obj.location.copy())
+        rad.location = Vector((0, 0, 0))  # a child of the door, sharing its hinge, so it opens with it
+
+
+# ------------------------------------------------------------------------------------------
+# Orbiter: wings, tail, pods, body flap
+# ------------------------------------------------------------------------------------------
+
+def wing_le_x(y):
+    pts = S.WING_LE
+    if y <= pts[0][0]:
+        return pts[0][1]
+    return lerp_table(pts, y)
+
+
+def wing_te_x(y):
+    (y0, x0), (y1, x1) = S.WING_TE_ROOT, S.WING_TE_TIP
+    if y <= y0:
+        return x0
+    return x0 + (x1 - x0) * (y - y0) / (y1 - y0)
+
+
+def thickness_shape(s, peak):
+    """Airfoil thickness distribution scaled to 1 at its maximum, peaking at chord fraction `peak`."""
+    p = math.log(0.3) / math.log(peak)
+    u = s ** p
+    t = 2.969 * math.sqrt(u) - 1.26 * u - 3.516 * u ** 2 + 2.843 * u ** 3 - 1.036 * u ** 4
+    return max(t, 0.0) / 1.0045
+
+
+def build_wing(root, sign, name):
+    ys = [1.6, 2.65, 3.05, 3.68, 4.15, 4.3, 4.55, 4.9, 5.3, 5.9, 6.5, 7.5, 8.5, 9.5, 10.5, 11.2, 11.55,
+          11.8, S.WING_TIP_Y]
+    m = 28
+    s_list = [0.5 * (1 - math.cos(math.pi * i / m)) for i in range(m + 1)]
+    rings = []
+    dihedral = math.tan(math.radians(S.WING_DIHEDRAL_DEG))
+    for y in ys:
+        yy = max(y, 2.65)
+        xl, xt = wing_le_x(yy), wing_te_x(yy)
+        t = lerp_table(S.WING_THICKNESS, y)
+        peak = 0.55 if yy < 4.3 else (0.55 - 0.2 * min(1.0, (yy - 4.3) / 1.6))
+        lift = (yy - 2.65) * dihedral
+        upper, lower = [], []
+        for s in s_list:
+            x = xl + (xt - xl) * s
+            base = bottom_z(x) + lift
+            f = thickness_shape(s, peak)
+            if s == 1.0:
+                f = 0.06  # blunt elevon trailing edge
+            upper.append(L(x, sign * y, base + 0.12 * t + 0.88 * t * f))
+            lower.append(L(x, sign * y, base + 0.12 * t - 0.12 * t * f))
+        ring = upper + list(reversed(lower[1:-1]))
+        rings.append(ring)
+    v, f = loft(rings)
+
+    def rule(c, n):
+        x, y, z = c
+        ay = abs(y)
+        if ay < 1e-3:
+            return 0
+        xl = wing_le_x(max(ay, 2.65))
+        d = x - xl
+        if d < 0.3:
+            return 2  # RCC leading edge
+        if n.z < 0:
+            return 1
+        if d < 0.95:
+            return 1  # black tiles behind the leading edge
+        if ay > S.WING_TIP_Y - 0.15:
+            return 1
+        return 0
+    new_object(name, v, f, ["Tile_White", "Tile_Black", "RCC_Gray"], assign_by_position(v, f, rule), parent=root)
+
+
+def build_tail(root):
+    zs = [S.TAIL_ROOT_Z + (S.TAIL_TIP_Z - S.TAIL_ROOT_Z) * i / 14 for i in range(15)]
+    m = 20
+    s_list = [0.5 * (1 - math.cos(math.pi * i / m)) for i in range(m + 1)]
+    rings = []
+    for z in zs:
+        xl, xt = lerp_table(S.TAIL_LE, z), lerp_table(S.TAIL_TE, z)
+        t = lerp_table(S.TAIL_THICKNESS, z)
+        side_p, side_s = [], []
+        for s in s_list:
+            x = xl + (xt - xl) * s
+            f = thickness_shape(s, 0.35)
+            if s == 1.0:
+                f = 0.25  # the split rudder/speed brake ends in a wedge
+            side_p.append(L(x, 0.5 * t * f, z))
+            side_s.append(L(x, -0.5 * t * f, z))
+        rings.append(side_p + list(reversed(side_s[1:-1])))
+    v, f = loft(rings)
+
+    def rule(c, n):
+        x, y, z = c
+        xl, xt = lerp_table(S.TAIL_LE, z), lerp_table(S.TAIL_TE, z)
+        if x - xl < 0.5 or z > S.TAIL_TIP_Z - 0.2 or xt - x < 0.25:
+            return 1
+        return 0
+    new_object("Tail_Fin", v, f, ["Tile_White", "Tile_Black"], assign_by_position(v, f, rule), parent=root)
+
+
+def build_pods(root):
+    xs = [S.POD_X[0] + (S.POD_X[1] - S.POD_X[0]) * i / 16 for i in range(17)]
+    for side, sign in (("Left", 1), ("Right", -1)):
+        rings = []
+        for x in xs:
+            yo = pchip(S.POD_OUTER_Y)(x)
+            zt = pchip(S.POD_TOP_Z)(x)
+            zb = pchip(S.POD_BOTTOM_Z)(x)
+            yi = 0.35
+            yc, zc = (yo + yi) / 2, (zt + zb) / 2
+            ay, az = (yo - yi) / 2, (zt - zb) / 2
+            ring = []
+            for k in range(28):
+                a = 2 * math.pi * k / 28
+                c, s = math.cos(a), math.sin(a)
+                n = 2.25
+                ring.append(L(x, sign * (yc + ay * math.copysign(abs(c) ** (2 / n), c)),
+                              zc + az * math.copysign(abs(s) ** (2 / n), s)))
+            rings.append(ring)
+        v, f = loft(rings)
+
+        def rule(c, n):
+            return 1 if n.x > 0.7 else 0
+        new_object(f"OMS_Pod_{side}", v, f, ["Tile_White", "Tile_Black"], assign_by_position(v, f, rule), parent=root)
+        # Aft RCS housing below the OMS engine, with four side-firing thrusters.
+        bv, bf = box(NOSE_X - 33.15, sign * 3.42, 7.7, 1.5, 1.05, 1.1)
+        parts = [(bv, bf, 0)]
+        for k in range(4):
+            x = 32.62 + 0.36 * k
+            pv, pf = lathe([(0.0, 0), (0.14, 0), (0.14, 0.12), (0.0, 0.12)], 12,
+                           base=L(x, sign * 3.9, 7.95), axis=Vector((0, sign, 0)))
+            parts.append((pv, pf, 1))
+        v, f, mi = combine(parts)
+        new_object(f"RCS_Aft_{side}", v, f, ["Tile_Black", "Engine_Dark"], mi, parent=root)
+
+
+def build_body_flap(root):
+    bf = S.BODY_FLAP
+    x0, x1 = bf["x"]
+    (zt0, zt1), (zb0, zb1) = bf["top"], bf["bottom"]
+    (w0, w1) = bf["half_width"]
+    v = []
+    for (x, zt, zb, w) in ((x0, zt0, zb0, w0), (x1, zt1, zb1, w1)):
+        for y in (w, -w):
+            v.append(L(x, y, zt))
+            v.append(L(x, y, zb))
+    f = [(0, 2, 3, 1), (4, 5, 7, 6), (0, 1, 5, 4), (2, 6, 7, 3), (0, 4, 6, 2), (1, 3, 7, 5)]
+    new_object("BodyFlap", v, f, ["Tile_Black"], parent=root)
+
+
+# ------------------------------------------------------------------------------------------
+# Orbiter: engines
+# ------------------------------------------------------------------------------------------
+
+def engine_frame(exit_x, y, z, pitch, yaw):
+    """Matrix whose +Z axis points out of the nozzle (aft), origin at the nozzle exit center."""
+    aft = Vector((-1, 0, 0))  # aft in Blender space
+    rot = Matrix.Rotation(math.radians(yaw), 4, 'Z') @ Matrix.Rotation(math.radians(pitch), 4, 'Y')
+    direction = (rot.to_3x3() @ aft).normalized()
+    z_axis = direction
+    x_axis = Vector((0, 0, 1)).cross(z_axis).normalized()
+    y_axis = z_axis.cross(x_axis)
+    m = Matrix((x_axis, y_axis, z_axis)).transposed().to_4x4()
+    m.translation = L(exit_x, y, z)
+    return m
+
+
+def ssme_parts():
+    """One main engine in its own frame: +Z out of the nozzle, the exit at Z=0."""
+    L_n = S.SSME_NOZZLE_LEN
+    re, rt = S.SSME_EXIT_R, 0.14
+    outer, inner = [], []
+    for i in range(25):
+        s = i / 24
+        r = rt + (re - rt) * (1 - (1 - s) ** 2.2) ** 0.9
+        h = -L_n + L_n * s
+        outer.append((r + 0.03, h))
+        inner.append((r, h))
+    # nozzle shell: outside, lip, inside
+    prof = outer + [(re, 0.0)] + list(reversed(inner))
+    nv, nf = lathe(prof, 40, start_cap=False, end_cap=False)
+    # Main combustion chamber, powerhead and turbopumps forward of the throat
+    cv, cf = lathe([(0.0, -L_n - 0.9), (0.28, -L_n - 0.9), (0.3, -L_n - 0.3), (0.2, -L_n + 0.02), (0.0, -L_n + 0.02)], 24)
+    pv, pf = lathe([(0.0, -L_n - 1.5), (0.5, -L_n - 1.5), (0.55, -L_n - 0.85), (0.0, -L_n - 0.85)], 24)
+    parts = [(nv, nf, 0), (cv, cf, 1), (pv, pf, 1)]
+    for ang, r, length in ((40, 0.22, 0.9), (200, 0.26, 0.9), (300, 0.17, 0.7)):
+        a = math.radians(ang)
+        base = Vector((0.62 * math.cos(a), 0.62 * math.sin(a), -L_n - 1.4))
+        tv, tf = lathe([(0.0, 0), (r, 0), (r, length), (0.0, length)], 16, base=base)
+        parts.append((tv, tf, 2))
+    # gimbal bearing
+    gv, gf = lathe([(0.0, -L_n - 1.75), (0.22, -L_n - 1.75), (0.22, -L_n - 1.5), (0.0, -L_n - 1.5)], 16)
+    parts.append((gv, gf, 2))
+    return parts
+
+
+def build_engines(root):
+    for name, y, z, exit_x, pitch, yaw in S.SSME:
+        m = engine_frame(exit_x, y, z, pitch, yaw)
+        v, f, mi = combine(ssme_parts())
+        v = transform(v, m)
+        new_object(name, v, f, ["Nozzle", "Engine_Metal", "Engine_Dark"], mi, parent=root, smooth_angle=50)
+    for name, y, z in S.OMS_ENGINES:
+        sign = 1 if y > 0 else -1
+        m = engine_frame(34.55, y, z, -8.0, sign * 4.0)
+        prof_o, prof_i = [], []
+        for i in range(13):
+            s = i / 12
+            r = 0.1 + (0.585 - 0.1) * (1 - (1 - s) ** 2.0)
+            prof_o.append((r + 0.02, -1.9 + 1.9 * s))
+            prof_i.append((r, -1.9 + 1.9 * s))
+        v, f = lathe(prof_o + [(0.585, 0.0)] + list(reversed(prof_i)), 28, start_cap=False, end_cap=False)
+        v = transform(v, m)
+        new_object(name, v, f, ["Nozzle"], parent=root, smooth_angle=50)
+
+
+# ------------------------------------------------------------------------------------------
+# Orbiter: windows, forward RCS, landing gear
+# ------------------------------------------------------------------------------------------
+
+def hull_bvh():
+    objs = [bpy.data.objects[n] for n in ("Fuselage_Forward",)]
+    verts, polys = [], []
+    for o in objs:
+        mw = o.matrix_world if o.parent is None else o.matrix_local
+        base = len(verts)
+        verts.extend([mw @ v.co for v in o.data.vertices])
+        polys.extend([[base + i for i in p.vertices] for p in o.data.polygons])
+    return BVHTree.FromPolygons(verts, polys)
+
+
+def project_window(bvh, outline, direction, lift=0.025):
+    """Project a window outline (drawing coords, given from outside) onto the hull along direction."""
+    d = Vector((-direction[0], direction[1], direction[2])).normalized()
+    pts = []
+    for (x, y, z) in outline:
+        start = L(x, y, z) - d * 4.0
+        hit, normal, _, _ = bvh.ray_cast(start, d, 12.0)
+        if hit is None:
+            return None
+        pts.append(hit + normal * lift)
+    return pts
+
+
+def build_windows(root):
+    bvh = hull_bvh()
+    parts = []
+
+    def add(outline, direction):
+        pts = project_window(bvh, outline, direction)
+        if pts:
+            c = sum(pts, Vector()) / len(pts)
+            idx = list(range(len(pts)))
+            parts.append((pts + [c], [(i, (i + 1) % len(pts), len(pts)) for i in idx]))
+    # Six forward windshield panes, seen from the front (x is a start point well ahead of the nose).
+    for sgn in (1, -1):
+        add([(-2, sgn * 0.12, 7.58), (-2, sgn * 0.92, 7.58), (-2, sgn * 0.98, 8.22), (-2, sgn * 0.14, 8.28)], (1, 0, -0.15))
+        add([(-2, sgn * 1.1, 7.52), (-2, sgn * 1.72, 7.5), (-2, sgn * 1.85, 8.05), (-2, sgn * 1.14, 8.17)], (1, 0, -0.15))
+        add([(5.55, sgn * 6, 7.55), (6.25, sgn * 6, 7.6), (6.55, sgn * 6, 8.2), (6.05, sgn * 6, 8.25), (5.65, sgn * 6, 7.95)],
+            (0, -sgn, 0))
+        # overhead windows
+        add([(6.75, sgn * 0.25, 12), (7.5, sgn * 0.25, 12), (7.5, sgn * 0.85, 12), (6.75, sgn * 0.85, 12)], (0, 0, -1))
+    # side hatch window (port)
+    hatch = [(6.6 + 0.25 * math.cos(a), 6, 5.25 + 0.25 * math.sin(a)) for a in [2 * math.pi * k / 12 for k in range(12)]]
+    add(hatch, (0, -1, 0))
+    v, f, mi = combine(parts)
+    new_object("Window_Cockpit", v, f, ["Window"], parent=root, smooth_angle=10)
+
+    # Forward RCS thrusters on the nose (dark ports).
+    parts = []
+    for sgn in (1, -1):
+        for (x, z) in ((1.45, 5.15), (1.75, 5.15), (2.05, 5.15), (1.6, 5.5), (1.9, 5.5)):
+            pts = project_window(bvh, [(x, sgn * 6, z)], (0, -sgn, 0), lift=0.0)
+            if pts:
+                p = pts[0]
+                pv, pf = lathe([(0.0, -0.02), (0.11, -0.02), (0.11, 0.03), (0.0, 0.03)], 12, base=p,
+                               axis=Vector((0, sgn, 0)))
+                parts.append((pv, pf))
+    for x in (1.2, 1.55, 1.9):
+        pts = project_window(bvh, [(x, 0.4, 12)], (0, 0, -1), lift=0.0)
+        if pts:
+            pv, pf = lathe([(0.0, -0.02), (0.1, -0.02), (0.1, 0.03), (0.0, 0.03)], 12, base=pts[0])
+            parts.append((pv, pf))
+    v, f, mi = combine(parts)
+    new_object("RCS_Forward", v, f, ["Engine_Dark"], parent=root)
+
+
+def wheel(center, radius, width, axis=Vector((0, 1, 0)), segments=24):
+    prof = [(0.0, -width / 2), (radius * 0.55, -width / 2), (radius * 0.92, -width / 2), (radius, -width * 0.3),
+            (radius, width * 0.3), (radius * 0.92, width / 2), (radius * 0.55, width / 2), (0.0, width / 2)]
+    v, f = lathe(prof, segments, base=center, axis=axis)
+    mats = []
+    for c in face_centers(v, f):
+        mats.append(1 if (c - center).cross(axis).length > radius * 0.7 else 0)
+    return v, f, mats
+
+
+def cylinder_between(a, b, r, seg=10):
+    a, b = Vector(a), Vector(b)
+    return lathe([(0.0, 0), (r, 0), (r, (b - a).length), (0.0, (b - a).length)], seg, base=a, axis=(b - a))
+
+
+def build_gear(root):
+    """Landing gear, each with its pivot at the top so it can swing up into its well."""
+    g = S.MAIN_GEAR
+    for side, sign in (("Left", 1), ("Right", -1)):
+        top = L(g["x"], sign * g["y"], g["top_z"])
+        axle = L(g["x"], sign * g["y"], g["wheel_r"])
+        parts = []
+        sv, sf = cylinder_between(top, axle + Vector((0, 0, 0.25)), 0.16)
+        parts.append((sv, sf, 0))
+        sv, sf = cylinder_between(top + Vector((-0.9, 0, -0.1)), axle + Vector((0, 0, 0.8)), 0.09)
+        parts.append((sv, sf, 0))
+        av, af = cylinder_between(axle + Vector((0, -0.55, 0)), axle + Vector((0, 0.55, 0)), 0.09)
+        parts.append((av, af, 0))
+        for dy in (-0.3, 0.3):
+            wv, wf, wm = wheel(axle + Vector((0, dy, 0)), g["wheel_r"], g["wheel_w"])
+            off = len(sum((p[0] for p in parts), []))
+            parts.append((wv, wf, None, wm))
+        v, f, mi = [], [], []
+        for part in parts:
+            o = len(v)
+            v.extend(part[0])
+            for k, face in enumerate(part[1]):
+                f.append(tuple(i + o for i in face))
+                mi.append(part[3][k] if part[2] is None else part[2])
+        new_object(f"Gear_Main_{side}", v, f, ["Gear_Metal", "Tire"], [m if m in (0, 1) else 0 for m in mi],
+                   parent=root, origin=top)
+        # gear door: hinged along its outboard edge
+        x0, x1 = g["x"] - 3.15, g["x"] + 0.95
+        yi, yo = sign * (g["y"] - 0.85), sign * (g["y"] + 0.55)
+        z = bottom_z(g["x"]) + (g["y"] - 2.65) * math.tan(math.radians(S.WING_DIHEDRAL_DEG)) + 0.04
+        dv, df = box(NOSE_X - (x0 + x1) / 2, (yi + yo) / 2, z - 0.02, x1 - x0, abs(yo - yi), 0.05)
+        new_object(f"Gear_Door_Main_{side}", dv, df, ["Tile_Black"], parent=root,
+                   origin=Vector((NOSE_X - (x0 + x1) / 2, yo, z)))
+    n = S.NOSE_GEAR
+    top = L(n["x"], 0, n["top_z"])
+    axle = L(n["x"], 0, n["axle_z"])
+    parts = []
+    sv, sf = cylinder_between(top, axle + Vector((0, 0, 0.2)), 0.12)
+    parts.append((sv, sf, [0] * len(sf)))
+    av, af = cylinder_between(axle + Vector((0, -0.4, 0)), axle + Vector((0, 0.4, 0)), 0.07)
+    parts.append((av, af, [0] * len(af)))
+    for dy in (-0.22, 0.22):
+        wv, wf, wm = wheel(axle + Vector((0, dy, 0)), n["wheel_r"], n["wheel_w"])
+        parts.append((wv, wf, wm))
+    v, f, mi = [], [], []
+    for pv, pf, pm in parts:
+        o = len(v)
+        v.extend(pv)
+        f.extend(tuple(i + o for i in face) for face in pf)
+        mi.extend(pm)
+    new_object("Gear_Nose", v, f, ["Gear_Metal", "Tire"], mi, parent=root, origin=top)
+    for side, sign in (("Left", 1), ("Right", -1)):
+        z = bottom_z(n["x"]) + 0.03
+        dv, df = box(NOSE_X - n["x"], sign * 0.33, z - 0.02, 1.9, 0.62, 0.05)
+        new_object(f"Gear_Door_Nose_{side}", dv, df, ["Tile_Black"], parent=root,
+                   origin=Vector((NOSE_X - n["x"], sign * 0.64, z)))
+
+
+# ------------------------------------------------------------------------------------------
+# Orbiter: crew cabin
+# ------------------------------------------------------------------------------------------
+
+def build_cabin(root):
+    x0, x1 = S.STATION_CREW_MODULE
+    xs = [x0 + (x1 - x0) * i / 12 for i in range(13)]
+    rings = []
+    for x in xs:
+        prof = fuselage_profile(x, 14, inset=0.32)
+        rings.append([L(x, y, max(z, 3.75)) for (y, z) in prof])
+    v, f = loft(rings)
+    new_object("Cabin_Pressure_Shell", v, f, ["Cabin_Wall"], parent=root, solidify=0.04)
+
+    def deck(z, xa, xb, inset=0.4):
+        pts = []
+        for x in (xa, xb):
+            prof = fuselage_profile(x, 14, inset=inset)
+            ys = [abs(y) for (y, zz) in prof if abs(zz - z) < 0.35]
+            w = min(ys) if ys else 1.5
+            pts.append((x, w))
+        (xa, wa), (xb, wb) = pts
+        return [L(xa, wa, z), L(xa, -wa, z), L(xb, -wb, z), L(xb, wb, z)]
+
+    parts = []
+    for z, xa, xb in ((6.62, 5.1, 8.55), (4.45, 4.25, 8.55)):
+        q = deck(z, xa, xb)
+        q2 = [p + Vector((0, 0, -0.08)) for p in q]
+        parts.append((q + q2, [(0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)], 0))
+    v, f, mi = combine(parts)
+    new_object("Cabin_Decks", v, f, ["Cabin_Wall"], mi, parent=root)
+
+    # Flight deck: forward instrument panel, glareshield, overhead panel, aft station, four seats.
+    parts = []
+    pv, pf = box(NOSE_X - 5.95, 0, 7.05, 0.35, 2.4, 0.8)
+    parts.append((pv, pf, 0))
+    pv, pf = box(NOSE_X - 5.76, 0, 7.05, 0.04, 2.1, 0.6)
+    parts.append((pv, pf, 1))
+    pv, pf = box(NOSE_X - 7.2, 0, 8.05, 0.9, 1.5, 0.12)
+    parts.append((pv, pf, 0))
+    pv, pf = box(NOSE_X - 8.35, 0, 7.4, 0.35, 3.0, 1.5)
+    parts.append((pv, pf, 0))
+    pv, pf = box(NOSE_X - 8.15, 0.55, 7.55, 0.04, 0.8, 0.6)
+    parts.append((pv, pf, 1))
+    pv, pf = box(NOSE_X - 8.15, -0.55, 7.55, 0.04, 0.8, 0.6)
+    parts.append((pv, pf, 1))
+    v, f, mi = combine(parts)
+    new_object("Cabin_Flight_Deck_Panels", v, f, ["Cabin_Panel", "Cabin_Screen"], mi, parent=root)
+
+    def seat(x, y, z):
+        sv, sf = box(NOSE_X - x, y, z + 0.45, 0.6, 0.6, 0.12)
+        bv, bf = box(NOSE_X - x - 0.32, y, z + 0.9, 0.12, 0.6, 0.95)
+        hv, hf = box(NOSE_X - x - 0.3, y, z + 1.45, 0.14, 0.34, 0.25)
+        lv, lf = box(NOSE_X - x, y, z + 0.2, 0.3, 0.3, 0.42)
+        return [(sv, sf), (bv, bf), (hv, hf), (lv, lf)]
+    parts = []
+    for (x, y, z) in ((6.0, 0.6, 6.62), (6.0, -0.6, 6.62), (7.15, 0.6, 6.62), (7.15, -0.6, 6.62),
+                      (6.6, 1.35, 4.45), (6.6, 0.55, 4.45), (6.6, -0.25, 4.45)):
+        parts.extend(seat(x, y, z))
+    v, f, mi = combine(parts)
+    new_object("Cabin_Seats", v, f, ["Cabin_Seat"], parent=root)
+
+    # Middeck: wall of stowage lockers, avionics bays, the ladder between decks.
+    parts = []
+    lv, lf = box(NOSE_X - 4.75, 0, 5.4, 0.55, 2.4, 1.85)
+    parts.append((lv, lf, 0))
+    for r in range(4):
+        for c in range(5):
+            dv, df = box(NOSE_X - 4.465, -0.96 + c * 0.48, 4.72 + r * 0.45, 0.03, 0.42, 0.38)
+            parts.append((dv, df, 1))
+    for sgn in (1, -1):
+        av, af = box(NOSE_X - 4.9, sgn * 1.55, 5.3, 0.8, 0.5, 1.6)
+        parts.append((av, af, 2))
+    for k in range(9):
+        z = 4.6 + k * 0.23
+        rv, rf = box(NOSE_X - 7.75, 1.0, z, 0.05, 0.45, 0.04)
+        parts.append((rv, rf, 2))
+    for dy in (0.78, 1.22):
+        rv, rf = box(NOSE_X - 7.75, dy, 5.55, 0.05, 0.05, 2.1)
+        parts.append((rv, rf, 2))
+    # galley and sleep stations along the starboard side
+    gv, gf = box(NOSE_X - 7.6, -1.35, 5.4, 1.1, 0.6, 1.8)
+    parts.append((gv, gf, 0))
+    v, f, mi = combine(parts)
+    new_object("Cabin_Middeck", v, f, ["Cabin_Locker", "Cabin_Panel", "Engine_Dark"], mi, parent=root)
+
+
+# ------------------------------------------------------------------------------------------
+# Payload bay contents, power system, robot arm
+# ------------------------------------------------------------------------------------------
+
+def build_bay(root):
+    x0, x1 = S.STATION_PAYLOAD_BAY
+    # Bay liner: the lower half of the 15 ft payload envelope.
+    rings = []
+    for x in [x0 + (x1 - x0) * i / 12 for i in range(13)]:
+        ring = []
+        for k in range(17):
+            a = math.pi * k / 16
+            ring.append(L(x, 2.36 * math.cos(a), 6.4 - 2.3 * math.sin(a)))
+        rings.append(ring)
+    v, f = loft(rings, closed=False)
+    new_object("PayloadBay_Liner", v, f, ["Bay_Liner"], parent=root, solidify=0.04)
+    # Forward and aft bulkheads of the bay.
+    for x, nm in ((x0 + 0.05, "Forward"), (x1 - 0.05, "Aft")):
+        ring = [L(x, y, z) for (y, z) in fuselage_profile(x, 14, inset=0.07)]
+        c = L(x, 0, 6.0)
+        v = ring + [c]
+        f = [(i, (i + 1) % len(ring), len(ring)) for i in range(len(ring))]
+        new_object(f"PayloadBay_Bulkhead_{nm}", v, f, ["Bay_Liner"], parent=root, solidify=0.05)
+
+    # Orbiter docking system: external airlock with the docking ring on top.
+    base = L(x0 + 1.25, 0, 4.4)
+    parts = []
+    av, af = lathe([(0.0, 0), (0.8, 0), (0.85, 0.1), (0.85, 2.0), (0.8, 2.1), (0.0, 2.1)], 32, base=base)
+    parts.append((av, af, 0))
+    tv, tf = lathe([(0.0, 2.1), (0.55, 2.1), (0.55, 2.55), (0.0, 2.55)], 24, base=base)
+    parts.append((tv, tf, 1))
+    rv, rf = lathe([(0.0, 2.55), (0.8, 2.55), (0.8, 2.85), (0.0, 2.85)], 32, base=base)
+    parts.append((rv, rf, 1))
+    sv, sf = box(base.x, 0, base.z + 0.6, 2.2, 4.0, 0.25)
+    parts.append((sv, sf, 1))
+    v, f, mi = combine(parts)
+    new_object("PayloadBay_Docking_System", v, f, ["Cabin_Locker", "Engine_Metal"], mi, parent=root)
+
+    # Power: fuel cells and cryogenic oxygen and hydrogen tanks under the bay floor.
+    parts = []
+    for k, dy in enumerate((-1.2, 0.0, 1.2)):
+        cv, cf = box(NOSE_X - 9.6, dy, 3.65, 1.0, 0.36, 0.38)
+        parts.append((cv, cf, 1))
+    for k in range(5):
+        x = 13.2 + 2.0 * k
+        for dy, r, mat in ((0.75, 0.42, 0), (-0.75, 0.55, 0)):
+            sv, sf = lathe([(r * math.sin(math.pi * i / 10), -r * math.cos(math.pi * i / 10)) for i in range(11)],
+                           16, base=L(x, dy, 3.6 if r < 0.5 else 3.72))
+            parts.append((sv, sf, mat))
+    v, f, mi = combine(parts)
+    new_object("Power_Fuel_Cells_And_Tanks", v, f, ["Power_Tank", "Power_Cell"], mi, parent=root)
+
+
+def build_arm(root):
+    """Canadarm, stowed along the port sill. Each segment pivots at its joint."""
+    sx, sy, sz = S.ARM_SHOULDER
+    shoulder = L(sx, sy, sz)
+    r = S.ARM_RADIUS
+    # base pedestal (fixed)
+    v, f = box(shoulder.x, shoulder.y, shoulder.z - 0.3, 0.45, 0.45, 0.6)
+    base = new_object("Arm_Base", v, f, ["Arm_Joint"], parent=root)
+    # Each segment points along -X (aft) when stowed, built in its parent's frame at its joint.
+    def segment(name, length, parent, origin, joint_r=0.24):
+        parts = []
+        jv, jf = lathe([(0.0, -joint_r), (joint_r, -joint_r), (joint_r, joint_r), (0.0, joint_r)], 16,
+                       base=Vector((0, 0, 0)), axis=Vector((0, 1, 0)))
+        parts.append((jv, jf, 1))
+        bv, bf = lathe([(0.0, 0.0), (r, 0.0), (r, length), (0.0, length)], 16, base=Vector((0, 0, 0)),
+                       axis=Vector((-1, 0, 0)))
+        parts.append((bv, bf, 0))
+        v, f, mi = combine(parts)
+        obj = new_object(name, [p + origin for p in v], f, ["Arm_White", "Arm_Joint"], mi, parent=parent,
+                         origin=origin)
+        return obj
+    upper = segment("Arm_Upper_Boom", S.ARM_UPPER, base, shoulder - base.location)
+    upper.location = shoulder - base.location
+    lower = segment("Arm_Lower_Boom", S.ARM_LOWER, upper, Vector((-S.ARM_UPPER, 0, 0)))
+    wrist = segment("Arm_Wrist", S.ARM_WRIST - 0.6, lower, Vector((-S.ARM_LOWER, 0, 0)), joint_r=0.2)
+    ev, ef = lathe([(0.0, 0), (0.24, 0), (0.24, 0.6), (0.0, 0.6)], 16, base=Vector((-(S.ARM_WRIST - 0.6), 0, 0)),
+                   axis=Vector((-1, 0, 0)))
+    v = [p for p in ev]
+    end = new_object("Arm_End_Effector", v, ef, ["Arm_Joint"], parent=wrist)
+    end.location = Vector((0, 0, 0))
+    return base, upper, lower, wrist
+
+
+# ------------------------------------------------------------------------------------------
+# Launch stack: external tank and solid rocket boosters (built standing, in world space)
+# ------------------------------------------------------------------------------------------
+
+PAD_DECK_Z = 7.6  # top of the mobile launcher platform
+
+
+def stack_layout():
+    """World positions for the stack on the pad: the tank's axis is the Z axis at X=0."""
+    belly_x = -(S.ET_RADIUS + S.ORBITER_BELLY_GAP)
+    orbiter_x = belly_x + 2.55  # orbiter root X when standing, so its belly (z=2.55) faces the tank
+    srb_base = PAD_DECK_Z
+    et_base = srb_base + S.ET_BOTTOM_ABOVE_SRB
+    tail = srb_base + S.ORBITER_TAIL_ABOVE_SRB
+    orbiter_z = tail + 37.04 - NOSE_X  # nose (x=0) at the top
+    return {"orbiter": (orbiter_x, 0.0, orbiter_z), "et_base": et_base, "srb_base": srb_base}
+
+
+def build_tank(layout):
+    zb = layout["et_base"]
+    R = S.ET_RADIUS
+    prof = []
+    # aft dome
+    for i in range(9):
+        a = math.pi / 2 * i / 8
+        prof.append((R * math.sin(a), 1.5 * (1 - math.cos(a))))
+    lh2_top = 29.6
+    prof.append((R, lh2_top))
+    inter_top = lh2_top + 6.9
+    prof.append((R, inter_top))
+    # LOX tank: a short barrel, then a tangent ogive up to the nose cone and its lightning rod
+    barrel_top = inter_top + 0.9
+    prof.append((R, barrel_top))
+    og_len = S.ET_LENGTH - 1.3 - barrel_top
+    rho = (R * R + og_len * og_len) / (2 * R)
+    for i in range(1, 17):
+        h = og_len * i / 16
+        r = math.sqrt(rho * rho - h * h) + R - rho
+        prof.append((max(r, 0.35), barrel_top + h))
+    prof.append((0.28, S.ET_LENGTH - 0.9))
+    prof.append((0.04, S.ET_LENGTH))
+    prof.append((0.0, S.ET_LENGTH))
+    v, f = lathe([(0.0, 0.0)] + prof, 48, base=Vector((0, 0, zb)))
+
+    def rule(c, n):
+        h = c.z - zb
+        return 1 if lh2_top < h < inter_top else 0
+    mats = [rule(c, n) for c, n in zip(face_centers(v, f), face_normals(v, f))]
+    tank = new_object("Tank_External", v, f, ["Tank_Foam", "Tank_Intertank"], mats, collection="Stack")
+    # Intertank ribs
+    parts = []
+    for k in range(36):
+        a = 2 * math.pi * k / 36
+        p0 = Vector((math.cos(a) * (R + 0.03), math.sin(a) * (R + 0.03), zb + lh2_top + 0.2))
+        rv, rf = cylinder_between(p0, p0 + Vector((0, 0, 6.5)), 0.05, 6)
+        parts.append((rv, rf, 0))
+    # LOX feedline and cable tray down the starboard side, and the orbiter attach struts
+    a = math.radians(225)
+    p = Vector((math.cos(a) * (R + 0.35), math.sin(a) * (R + 0.35), 0))
+    fv, ff = cylinder_between(Vector((p.x, p.y, zb + 1.0)), Vector((p.x, p.y, zb + inter_top)), 0.22, 12)
+    parts.append((fv, ff, 1))
+    a = math.radians(140)
+    p = Vector((math.cos(a) * (R + 0.15), math.sin(a) * (R + 0.15), 0))
+    tv, tf = box(p.x, p.y, zb + 18, 0.25, 0.4, 32)
+    parts.append((tv, tf, 1))
+    belly_x = -(R + S.ORBITER_BELLY_GAP)
+    for (z0, dy) in ((zb + 40.5, 0.9), (zb + 40.5, -0.9), (zb + 3.2, 2.4), (zb + 3.2, -2.4)):
+        sv, sf = cylinder_between(Vector((-R + 0.1, dy * 0.5, z0)), Vector((belly_x + 0.05, dy, z0 + (1.2 if z0 > zb + 10 else -0.6))), 0.12, 8)
+        parts.append((sv, sf, 2))
+    v, f, mi = combine(parts)
+    new_object("Tank_Fittings", v, f, ["Tank_Intertank", "Tank_Foam", "Tank_Metal"], mi, collection="Stack", parent=tank)
+    return tank
+
+
+def build_booster(layout, side, sign):
+    z0 = layout["srb_base"]
+    R = S.SRB_RADIUS
+    prof = [(0.0, 0.0), (1.9, 0.0), (1.75, 0.7), (1.35, 1.5), (1.1, 1.9),  # nozzle
+            (2.6, 1.9), (2.6, 2.1), (R + 0.05, 4.6), (R, 4.7),  # aft skirt
+            (R, 39.4), (R * 0.97, 40.4), (1.6, 41.6), (1.15, 42.4)]  # forward skirt and frustum
+    for i in range(1, 9):
+        t = i / 8
+        prof.append((1.15 * math.cos(t * math.pi / 2) ** 0.8, 42.4 + 3.1 * math.sin(t * math.pi / 2)))
+    prof[-1] = (0.0, S.SRB_LENGTH)
+    v, f = lathe(prof, 40, base=Vector((0, sign * S.SRB_OFFSET_Y, z0)))
+
+    def rule(c, n):
+        h = c.z - z0
+        if h < 1.95:
+            return 1
+        return 0
+    mats = [rule(c, n) for c, n in zip(face_centers(v, f), face_normals(v, f))]
+    obj = new_object(f"Booster_{side}", v, f, ["Booster_White", "Booster_Dark"], mats, collection="Stack")
+    # Field joints and attach rings.
+    parts = []
+    for h in (8.2, 15.9, 23.6, 31.3, 4.7, 39.4):
+        rv, rf = lathe([(0.0, h - 0.1), (R + 0.06, h - 0.1), (R + 0.06, h + 0.1), (0.0, h + 0.1)], 40,
+                       base=Vector((0, sign * S.SRB_OFFSET_Y, z0)))
+        parts.append((rv, rf, 0))
+    v, f, mi = combine(parts)
+    new_object(f"Booster_{side}_Rings", v, f, ["Booster_Dark"], mi, collection="Stack", parent=obj)
+    return obj
+
+
+# ------------------------------------------------------------------------------------------
+# Props for the timeline (hidden in Explore and Inside)
+# ------------------------------------------------------------------------------------------
+
+def plume(name, length, r0, r1, mat, collection, parent=None, base=Vector((0, 0, 0)), axis=Vector((0, 0, -1))):
+    prof = [(0.0, 0.0), (r0, 0.0)]
+    for i in range(1, 13):
+        t = i / 12
+        prof.append((r0 + (r1 - r0) * math.sin(t * math.pi / 2) * (1 - 0.9 * t ** 6), length * t))
+    prof.append((0.0, length))
+    v, f = lathe(prof, 20, base=base, axis=axis)
+    return new_object(name, v, f, [mat], collection=collection, parent=parent, smooth_angle=80)
+
+
+def build_props(layout, root, boosters):
+    # SSME plumes: in the orbiter's frame, out of each nozzle.
+    for name, y, z, exit_x, pitch, yaw in S.SSME:
+        m = engine_frame(exit_x, y, z, pitch, yaw)
+        axis = (m.to_3x3() @ Vector((0, 0, 1))).normalized()
+        plume(f"Prop_Plume_{name}", 16.0, 1.05, 1.6, "Plume_Blue", "Props", parent=root,
+              base=m.translation, axis=axis)
+    for b, side in zip(boosters, ("Left", "Right")):
+        sign = 1 if side == "Left" else -1
+        base = Vector((0, sign * S.SRB_OFFSET_Y, layout["srb_base"]))
+        plume(f"Prop_Plume_Booster_{side}", 55.0, 1.7, 4.5, "Plume_SRB", "Props", parent=b, base=base)
+
+    # Mobile launcher platform and the pad around it.
+    v, f = box(4.0, 0.0, PAD_DECK_Z / 2, 49.0, 41.0, PAD_DECK_Z)
+    parts = [(v, f, 0)]
+    for (x, y, sx, sy) in ((0.0, 6.36, 5.5, 5.5), (0.0, -6.36, 5.5, 5.5), (-6.0, 0.0, 6.0, 8.0)):
+        tv, tf = box(x, y, PAD_DECK_Z + 0.02, sx, sy, 0.06)
+        parts.append((tv, tf, 1))
+    for y in (5.0, -5.0):  # tail service masts
+        tv, tf = box(-9.5, y, PAD_DECK_Z + 4.6, 2.2, 1.6, 9.2)
+        parts.append((tv, tf, 0))
+    v, f, mi = combine(parts)
+    new_object("Prop_Launch_Platform", v, f, ["MLP_Steel", "Trench"], mi, collection="Props")
+    v, f = box(4.0, 0.0, -0.05, 160.0, 140.0, 0.1)
+    new_object("Prop_Pad_Surface", v, f, ["Pad_Concrete"], collection="Props")
+
+    # Launch smoke: puffs that billow out from the flame trench.
+    rnd = random.Random(7)
+    parts = []
+    for k in range(26):
+        a = rnd.uniform(0, 2 * math.pi)
+        d = rnd.uniform(12, 34)
+        r = rnd.uniform(4, 8)
+        c = Vector((4 + d * math.cos(a) * 1.2, d * math.sin(a), r * 0.6))
+        sv, sf = lathe([(r * math.sin(math.pi * i / 8), -r * math.cos(math.pi * i / 8)) for i in range(9)], 12, base=c)
+        parts.append((sv, sf, 0))
+    v, f, mi = combine(parts)
+    new_object("Prop_Launch_Smoke", v, f, ["Smoke"], collection="Props", origin=Vector((4, 0, 0)))
+
+    # Dry lakebed at Edwards for the 1977 approach and landing tests.
+    v, f = box(-60, 0, -0.05, 420.0, 160.0, 0.1)
+    new_object("Prop_Lakebed", v, f, ["Lakebed"], collection="Props")
+
+    # Tail cone fairing used on Enterprise's first glide flights.
+    x0 = S.STATION_AFT_END - 0.1
+    rings = []
+    for i in range(11):
+        t = i / 10
+        x = x0 + 8.5 * t
+        s = (1 - t) ** 0.7 * 0.97 + 0.03
+        rings.append([L(x, y * s, 6.2 + (z - 6.2) * s) for (y, z) in fuselage_profile(S.STATION_AFT_END, 10)])
+    v, f = loft(rings)
+    new_object("Prop_Tail_Cone", v, f, ["Cone_White"], collection="Props", parent=root)
+
+    # Drag chute, packed in the base of the tail, streams out after touchdown.
+    cx = NOSE_X - 34.0
+    chute = []
+    canopy = lathe([(0.0, -1.2), (3.2, -0.6), (5.4, 0.8), (6.1, 2.6), (5.8, 3.0), (3.0, 0.9), (0.0, 0.2)], 24,
+                   base=Vector((-30.0, 0, 0)), axis=Vector((1, 0, 0)))
+    chute.append((canopy[0], canopy[1], 0))
+    for k in range(12):
+        a = 2 * math.pi * k / 12
+        rim = Vector((-27.4, 5.9 * math.cos(a), 5.9 * math.sin(a)))
+        lv, lf = cylinder_between(Vector((0, 0, 0)), rim, 0.03, 4)
+        chute.append((lv, lf, 1))
+    v, f, mi = combine(chute)
+    origin = Vector((cx, 0, 10.6))
+    new_object("Prop_Drag_Chute", [p + origin for p in v], f, ["Chute_Orange", "Chute"], mi, collection="Props",
+               parent=root, origin=origin)
+
+    # Hubble Space Telescope (three copies: in the bay, on the arm, set free).
+    hubble_parts = []
+    hv, hf = lathe([(0.0, 0.0), (2.14, 0.0), (2.14, 3.6), (1.56, 4.2), (1.56, 12.6), (1.6, 12.8), (1.6, 13.1),
+                    (0.0, 13.1)], 32, axis=Vector((1, 0, 0)), base=Vector((-6.55, 0, 0)))
+    hubble_parts.append((hv, hf, 0))
+    dv, df = box(-6.55 + 13.15, 0, 1.55, 0.08, 3.1, 3.1)  # aperture door, open
+    hubble_parts.append((dv, df, 0))
+    hubble = combine(hubble_parts)
+    arrays = []
+    for sgn in (1, -1):
+        mv, mf = cylinder_between(Vector((-1.6, sgn * 1.6, 0)), Vector((-1.6, sgn * 3.1, 0)), 0.06, 6)
+        arrays.append((mv, mf, 0))
+        pv, pf = box(-1.6, sgn * 9.2, 0, 2.5, 12.0, 0.03)
+        arrays.append((pv, pf, 1))
+    arrays = combine(arrays)
+    out = {}
+    for tag in ("Stowed", "Grappled", "Free"):
+        out[tag] = new_object(f"Prop_Hubble_{tag}", hubble[0], hubble[1], ["Foil_Silver"], collection="Props", parent=root)
+    out["Arrays"] = new_object("Prop_Hubble_Arrays", arrays[0], arrays[1], ["Foil_Silver", "Solar_Blue"], arrays[2],
+                               collection="Props", parent=out["Free"])
+
+    # A piece of the International Space Station: docking adapter, node, lab, truss and arrays.
+    parts = []
+    pv, pf = lathe([(0.0, 0.0), (0.8, 0.0), (0.9, 0.3), (1.35, 1.9), (2.1, 2.2), (0.0, 2.2)], 24)
+    parts.append((pv, pf, 0))
+    nv, nf = lathe([(0.0, 2.2), (2.2, 2.2), (2.2, 9.4), (0.0, 9.4)], 24)
+    parts.append((nv, nf, 0))
+    # Destiny lab continues straight up from the node, and the main truss crosses above it,
+    # parallel to the orbiter's wings, as when a shuttle was docked at the station's front port.
+    lv, lf = lathe([(0.0, 9.4), (2.2, 9.4), (2.2, 17.9), (0.0, 17.9)], 24)
+    parts.append((lv, lf, 0))
+    sv, sf = box(0.0, 0.0, 19.0, 1.2, 1.2, 2.2)
+    parts.append((sv, sf, 1))
+    tv, tf = box(0.0, 0, 20.8, 1.6, 84.0, 1.6)
+    parts.append((tv, tf, 1))
+    # Solar array wings at the truss ends, turned edge-on to the truss as when tracking the Sun.
+    for y in (-37.0, -27.0, 27.0, 37.0):
+        av, af = box(0.0, y, 20.8, 0.05, 9.0, 30.0)
+        parts.append((av, af, 2))
+        mv, mf = box(0.0, y, 20.8, 0.3, 0.3, 30.6)
+        parts.append((mv, mf, 1))
+    v, f, mi = combine(parts)
+    out["ISS"] = new_object("Prop_Space_Station", v, f, ["ISS_White", "MLP_Steel", "Solar_Gold"], mi, collection="Props",
+                            parent=root)
+
+    # Earth below, a curved cap with oceans, land and clouds as vertex colors.
+    rnd = random.Random(3)
+    R = 3000.0
+    n = 180
+    verts, faces = [], []
+    for i in range(n + 1):
+        for j in range(n + 1):
+            u = (i / n - 0.5) * 1600
+            w = (j / n - 0.5) * 1600
+            d = math.hypot(u, w)
+            verts.append(Vector((u, w, -(R - math.sqrt(R * R - d * d)))))
+    for i in range(n):
+        for j in range(n):
+            a = i * (n + 1) + j
+            faces.append((a, a + n + 1, a + n + 2, a + 1))
+    mesh = bpy.data.meshes.new("Prop_Earth")
+    mesh.from_pydata([tuple(v) for v in verts], [], faces)
+    col = mesh.color_attributes.new("Color", 'BYTE_COLOR', 'POINT')
+    for k, v in enumerate(verts):
+        p = Vector((v.x / 260, v.y / 260, 0.3))
+        land = noise.fractal(p, 0.6, 2.0, 5) + 0.15
+        cloud = noise.fractal(Vector((v.x / 90, v.y / 140, 4.0)), 0.7, 2.0, 4)
+        if land > 0.35:
+            c = (0.12, 0.13, 0.06)
+        else:
+            c = (0.008, 0.05, 0.16)
+        if cloud > 0.25:
+            t = min(1.0, (cloud - 0.25) * 2.5)
+            c = tuple(a * (1 - t) + 0.85 * t for a in c)
+        col.data[k].color = (*c, 1.0)
+    mesh.materials.append(MATS["Earth"])
+    for p in mesh.polygons:
+        p.use_smooth = True
+    earth = bpy.data.objects.new("Prop_Earth", mesh)
+    earth.location = (20.0, 0.0, 0.0)
+    bpy.data.collections["Props"].objects.link(earth)
+    out["Earth"] = earth
+    return out
+
+
+def build_environment():
+    v, f = box(-60.0, 0, -0.06, 700.0, 60.0, 0.12)
+    new_object("Env_Runway", v, f, ["Runway"], collection="Environment")
+    parts = []
+    for k in range(-14, 6):
+        dv, df = box(k * 24.0, 0, 0.005, 12.0, 0.9, 0.02)
+        parts.append((dv, df, 0))
+    for y in (28.5, -28.5):
+        dv, df = box(-60.0, y, 0.005, 700.0, 0.9, 0.02)
+        parts.append((dv, df, 0))
+    v, f, mi = combine(parts)
+    new_object("Env_Runway_Markings", v, f, ["Runway_Paint"], collection="Environment")
+
+
+# ------------------------------------------------------------------------------------------
+
+def main():
+    reset_scene()
+    make_materials()
+    root = bpy.data.objects.new("Orbiter", None)
+    root.empty_display_type = 'ARROWS'
+    bpy.data.collections["Orbiter"].objects.link(root)
+
+    build_fuselage(root)
+    build_wing(root, 1, "Wing_Left")
+    build_wing(root, -1, "Wing_Right")
+    build_tail(root)
+    build_pods(root)
+    build_body_flap(root)
+    build_engines(root)
+    build_windows(root)
+    build_gear(root)
+    build_cabin(root)
+    build_bay(root)
+    build_arm(root)
+
+    layout = stack_layout()
+    build_tank(layout)
+    boosters = [build_booster(layout, "Left", 1), build_booster(layout, "Right", -1)]
+    build_props(layout, root, boosters)
+    build_environment()
+
+    bpy.context.view_layer.update()
+    bpy.ops.wm.save_as_mainfile(filepath=BLEND, compress=True)
+    print("Saved", BLEND)
+
+
+if __name__ == "__main__":
+    main()
