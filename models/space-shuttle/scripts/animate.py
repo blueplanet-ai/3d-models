@@ -7,13 +7,13 @@ Add the timeline motion to space_shuttle.blend: eight phases of 90 frames at 30 
 Runs after build_model.py and saves the file. Safe to rerun: it clears the old animation first.
 Visibility comes from timeline.json, which the web page reads too; everything else is keyed here.
 
-    1   1977  glide tests: the orbiter lands on the lakebed with its tail cone
-    91  1981  stacking: the orbiter is lowered onto the tank between the boosters
-    181 1981  first launch
-    271       staging: boosters, then the tank, fall away; the orbiter turns level in orbit
-    361 1983  payload bay doors open and the robot arm unberths
+    1   1983  rollout: Discovery is towed out of the Palmdale plant on its own wheels
+    91  1984  stacking: the orbiter is lowered onto the tank between the boosters
+    181 1984  first launch (STS-41-D)
+    271 1988  return to flight (STS-26): boosters, then the tank, fall away; the orbiter turns level in orbit
+    361 1990  STS-31: payload bay doors open and the robot arm unberths
     451 1990  the arm lifts the Hubble Space Telescope out and lets it go
-    541 1998  the orbiter docks with the space station
+    541 2011  the orbiter docks with the space station (STS-133)
     631 2011  doors close, reentry glide, touchdown and the drag chute
 """
 
@@ -179,7 +179,8 @@ def stack_motion(f):
 
 def root_matrix(f):
     if f <= 90:
-        return landing_pose(f - 1)
+        # 1983 rollout: towed slowly forward on its own wheels.
+        return Matrix.Translation((-14.0 * (1 - smooth((f - 1) / 89)), 0, 0)) @ landing_pose(89)
     if f <= 180:
         off = track([(91, (-16.0, 0.0, 22.0)), (128, (-4.0, 0.0, 5.0)), (152, (0.0, 0.0, 0.0))], f)
         return Matrix.Translation(off) @ MATED
@@ -295,13 +296,13 @@ def main():
     for name, lift in (("Gear_Main_Left", 1.0), ("Gear_Main_Right", 1.0), ("Gear_Nose", 1.1)):
         g = OBJ[name]
         base = g.location.copy()
-        for frame, angle in ((1, -88), (30, -88), (42, 0), (90, 0), (91, -88), (674, -88), (686, 0)):
+        for frame, angle in ((1, 0), (90, 0), (91, -88), (674, -88), (686, 0)):
             up = lift if angle else 0.0
             key_euler(g, frame, (0, angle, 0), loc=base + Vector((0, 0, up)))
     for name, sign in (("Gear_Door_Main_Left", 1), ("Gear_Door_Main_Right", -1),
                        ("Gear_Door_Nose_Left", 1), ("Gear_Door_Nose_Right", -1)):
         d = OBJ[name]
-        for frame, angle in ((1, 0), (27, 0), (33, 88), (90, 88), (91, 0), (671, 0), (677, 88)):
+        for frame, angle in ((1, 88), (90, 88), (91, 0), (671, 0), (677, 88)):
             key_euler(d, frame, (sign * angle, 0, 0))
 
     # Payload bay doors open in orbit and close before reentry.

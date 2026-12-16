@@ -2,41 +2,41 @@
   "fps": 30,
   "phases": [
     {
-      "marker": "P1_1977_Approach_Landing_Tests",
+      "marker": "P1_1983_Rollout",
       "start": 1,
       "frames": 90,
       "still": 50,
-      "year": "1977",
-      "short": "Glide tests",
-      "date": "Feb – Oct 1977",
-      "title": "1. Approach and Landing Tests",
-      "desc": "The first orbiter, Enterprise, never went to space. In 1977 it rode on top of a Boeing 747, then was released for five free flights, gliding down to the dry lakebed at Edwards Air Force Base in California to prove that an orbiter could land like an airplane.",
+      "year": "1983",
+      "short": "Rollout",
+      "date": "October 16, 1983",
+      "title": "1. Rollout at Palmdale",
+      "desc": "Discovery, the third orbiter built for space flight, was assembled by Rockwell International in Palmdale, California, and rolled out of the factory in October 1983. It was lighter than Columbia and Challenger, which let it carry more cargo. A few weeks later it rode on the back of NASA's 747 carrier aircraft to Kennedy Space Center in Florida.",
       "bullets": [
-        "Enterprise flew five free flights between August and October 1977",
-        "A tail cone smoothed the airflow over the dummy engines on the first three",
-        "The orbiter has no engines for landing: every touchdown is a glide"
+        "Orbiter Vehicle 103, named after the ships of explorers including James Cook and Henry Hudson",
+        "About 6,900 lb lighter than Columbia",
+        "Arrived at Kennedy Space Center on November 9, 1983"
       ],
-      "image": "renders/phase1_landing_tests.jpg",
-      "caption": "Render: the orbiter glides in with its gear down and the tail cone fitted.",
+      "image": "renders/phase1_rollout.jpg",
+      "caption": "Render: Discovery is towed out on its own landing gear.",
       "view": {
         "position": [
-          -30,
-          18,
-          112
+          -24,
+          8,
+          44
         ],
         "target": [
-          -36,
-          11,
+          -5,
+          5,
           0
         ]
       },
       "callouts": [
         {
-          "text": "Tail cone",
-          "object": "Prop_Tail_Cone",
+          "text": "Main engines",
+          "object": "SSME_1_Center",
           "pos": [
             0,
-            4,
+            0,
             0
           ]
         },
@@ -49,30 +49,22 @@
             0
           ]
         }
-      ],
-      "photo": {
-        "file": "photos/phase1_enterprise_free_flight_1977.jpg",
-        "label": "1977 photo",
-        "caption": "1977: the test orbiter Enterprise glides free after separating from the 747 carrier aircraft, with its tail cone fitted.",
-        "credit": "NASA, public domain.",
-        "source": "NASA Armstrong EC77-8607",
-        "url": "https://commons.wikimedia.org/wiki/File:Enterprise_-_Free_Flight_after_Separation_from_747_(EC77-8607).jpg"
-      }
+      ]
     },
     {
-      "marker": "P2_1981_Stacking",
+      "marker": "P2_1984_Stacking",
       "start": 91,
       "frames": 90,
       "still": 175,
-      "year": "1981",
+      "year": "1984",
       "short": "Stacking",
-      "date": "1979 – 1981",
+      "date": "Summer 1984",
       "title": "2. Stacking for the First Flight",
-      "desc": "In the Vehicle Assembly Building, cranes lifted the orbiter Columbia upright and bolted it to the side of the external tank, which was already held between the two solid rocket boosters. The whole stack then rode a crawler-transporter to Launch Pad 39A on its mobile launcher platform.",
+      "desc": "In the Vehicle Assembly Building, cranes lifted Discovery upright and bolted it to the side of the external tank, which was already held between the two solid rocket boosters. The stack rode a crawler-transporter to Launch Pad 39A. Its first launch attempt, on June 26, 1984, stopped four seconds before liftoff when a main engine failed to start, and the stack had to be taken apart and rebuilt.",
       "bullets": [
         "Stack height: 184 ft (56 m), about as tall as a 15-story building",
         "The orbiter hangs on the tank at three points; the boosters carry the weight on the pad",
-        "STS-1 and STS-2 used white-painted tanks. From STS-3 on, the foam was left bare orange to save about 600 lb"
+        "After the June abort, the cargo of a canceled later flight was added to Discovery's"
       ],
       "image": "renders/phase2_stacking.jpg",
       "caption": "Render: the orbiter is lowered onto the external tank on the mobile launcher platform.",
@@ -116,30 +108,22 @@
             0
           ]
         }
-      ],
-      "photo": {
-        "file": "photos/phase2_sts1_rollout_1980-12-29.jpg",
-        "label": "1980 photo",
-        "caption": "December 29, 1980: Columbia, stacked on its tank and boosters, rolls out on the crawler toward Launch Pad 39A.",
-        "credit": "NASA, public domain.",
-        "source": "NASA KSC-80PC-0724",
-        "url": "https://commons.wikimedia.org/wiki/File:STS-1_Rollout.jpg"
-      }
+      ]
     },
     {
-      "marker": "P3_1981_First_Launch",
+      "marker": "P3_1984_First_Launch",
       "start": 181,
       "frames": 90,
       "still": 238,
-      "year": "Apr 1981",
+      "year": "Aug 1984",
       "short": "First launch",
-      "date": "April 12, 1981",
-      "title": "3. STS-1: The First Launch",
-      "desc": "John Young and Robert Crippen flew Columbia on the first Space Shuttle mission, twenty years to the day after Yuri Gagarin's flight. It was the first time NASA put a crew on a rocket's maiden launch. The three main engines lit first; six seconds later the boosters ignited and the stack left the pad.",
+      "date": "August 30, 1984",
+      "title": "3. STS-41-D: Discovery's First Flight",
+      "desc": "Discovery finally lifted off on August 30, 1984, with a crew of six led by Henry Hartsfield. The three main engines lit first; six seconds later the boosters ignited and the stack left the pad. In six days the crew launched three communications satellites and unfolded a 102 ft experimental solar array from the payload bay.",
       "bullets": [
         "Liftoff thrust: about 7 million lb, mostly from the two boosters",
-        "Water poured onto the pad soaks up sound that could damage the orbiter",
-        "Columbia landed at Edwards two days later, after 37 orbits"
+        "Judith Resnik became the second American woman in space, and Charles Walker the first payload specialist from a company",
+        "Landed at Edwards Air Force Base on September 5, 1984"
       ],
       "image": "renders/phase3_first_launch.jpg",
       "caption": "Render: liftoff, with the boosters and the three main engines firing.",
@@ -174,33 +158,25 @@
             0
           ]
         }
-      ],
-      "photo": {
-        "file": "photos/phase3_sts1_launch_1981-04-12.jpg",
-        "label": "1981 photo",
-        "caption": "April 12, 1981: Columbia lifts off on STS-1, the first Space Shuttle flight. The tank is still painted white.",
-        "credit": "NASA, public domain.",
-        "source": "NASA S81-30498",
-        "url": "https://commons.wikimedia.org/wiki/File:Space_Shuttle_Columbia_launching.jpg"
-      }
+      ]
     },
     {
-      "marker": "P4_Staging",
+      "marker": "P4_1988_Return_To_Flight",
       "start": 271,
       "frames": 90,
       "still": 345,
-      "year": "Ascent",
-      "short": "Staging",
-      "date": "Every launch: 2 to 8.5 minutes",
-      "title": "4. Boosters and Tank Fall Away",
-      "desc": "About two minutes after liftoff, with their fuel spent, the boosters separated and parachuted into the Atlantic, where ships towed them home to be refilled. The main engines kept firing from the tank for another six and a half minutes. Then the empty tank was let go and broke up as it fell back through the atmosphere.",
+      "year": "1988",
+      "short": "Return to flight",
+      "date": "September 29, 1988",
+      "title": "4. STS-26: Return to Flight",
+      "desc": "After Challenger broke apart 73 seconds after launch on January 28, 1986, killing its crew of seven, the Shuttle was grounded for almost three years. A failed seal in a booster joint had caused the accident. Discovery flew the first mission afterward, STS-26, on redesigned boosters. About two minutes after liftoff they separated and parachuted into the Atlantic, and the empty tank was let go at eight and a half minutes.",
       "bullets": [
-        "Boosters drop away at about 28 miles up, 2 minutes after liftoff",
-        "Main engine cutoff at 8.5 minutes, at about 17,500 mph",
-        "The tank was the only part that was not reused"
+        "Each booster joint gained a third O-ring and heaters to keep the seals warm",
+        "The crew of five wore pressure suits and had a new bail-out pole for emergencies",
+        "Main engine cutoff at 8.5 minutes, at about 17,500 mph"
       ],
       "image": "renders/phase4_staging.jpg",
-      "caption": "Render: the orbiter pulls away from the empty external tank.",
+      "caption": "Render: the boosters fall away and the orbiter pulls clear of the empty tank.",
       "view": {
         "position": [
           30,
@@ -224,7 +200,7 @@
           ]
         },
         {
-          "text": "Booster separation",
+          "text": "Redesigned boosters",
           "object": "Booster_Left",
           "pos": [
             0,
@@ -232,33 +208,25 @@
             0
           ]
         }
-      ],
-      "photo": {
-        "file": "photos/phase4_sts1_booster_separation_1981-04-12.jpg",
-        "label": "1981 photo",
-        "caption": "April 12, 1981: the two spent boosters fall away from Columbia and its tank, about two minutes into STS-1.",
-        "credit": "NASA, public domain.",
-        "source": "NASA, STS-1",
-        "url": "https://commons.wikimedia.org/wiki/File:STS-1_The_Shuttle's_Solid_Rocket_Boosters_break_away_from_Columbia's_External_Tank.jpg"
-      }
+      ]
     },
     {
-      "marker": "P5_1983_In_Orbit",
+      "marker": "P5_1990_Hubble_In_Bay",
       "start": 361,
       "frames": 90,
       "still": 440,
-      "year": "1983",
+      "year": "1990",
       "short": "In orbit",
-      "date": "1983 – 1986",
-      "title": "5. Working in Orbit",
-      "desc": "Once in orbit, the crew opened the payload bay doors: their inner panels are radiators that shed the heat of the electronics, so the doors must open soon after reaching orbit. The Canadian-built robot arm could then reach out to release or catch satellites. On STS-7 in 1983, Sally Ride became the first American woman in space and worked the arm.",
+      "date": "April 24, 1990",
+      "title": "5. Into Orbit with Hubble",
+      "desc": "Discovery launched on STS-31 with the Hubble Space Telescope folded into its payload bay. Once in orbit the crew opened the payload bay doors, whose inner panels are radiators that shed the heat of the electronics, and Steven Hawley unberthed the Canadian-built robot arm to reach for the telescope.",
       "bullets": [
-        "Payload bay: 60 ft long and 15 ft across, room for a school bus",
-        "The arm is 50 ft long and has shoulder, elbow and wrist joints",
-        "On January 28, 1986, Challenger broke apart 73 seconds after launch, and its crew of seven were lost. Flights resumed in 1988"
+        "Payload bay: 60 ft long and 15 ft across",
+        "The arm is 50 ft long, with shoulder, elbow and wrist joints",
+        "Discovery flew about 380 miles up to place Hubble, unusually high for a Shuttle"
       ],
       "image": "renders/phase5_in_orbit.jpg",
-      "caption": "Render: payload bay doors open and the robot arm raised.",
+      "caption": "Render: payload bay doors open and the robot arm raised over the bay.",
       "view": {
         "position": [
           52,
@@ -290,30 +258,22 @@
             0
           ]
         }
-      ],
-      "photo": {
-        "file": "photos/phase5_sts7_challenger_from_spas_1983-06-22.jpg",
-        "label": "1983 photo",
-        "caption": "June 22, 1983: Challenger over the clouds on STS-7, photographed by the free-flying SPAS satellite. The robot arm is out of its stowed position.",
-        "credit": "NASA, public domain.",
-        "source": "NASA GPN-2000-001031",
-        "url": "https://commons.wikimedia.org/wiki/File:Challenger_as_seen_from_SPAS_-_GPN-2000-001031.jpg"
-      }
+      ]
     },
     {
-      "marker": "P6_1990_Hubble",
+      "marker": "P6_1990_Hubble_Release",
       "start": 451,
       "frames": 90,
       "still": 515,
       "year": "1990",
       "short": "Hubble",
-      "date": "April 24–25, 1990",
+      "date": "April 25, 1990",
       "title": "6. Releasing the Hubble Space Telescope",
-      "desc": "Discovery carried the Hubble Space Telescope into orbit on STS-31. Astronaut Steven Hawley used the robot arm to lift it out of the payload bay and release it. Shuttle crews returned five times to repair and upgrade Hubble, which keeps working today.",
+      "desc": "The next day Hawley used the arm to lift Hubble out of the bay. Its solar arrays unrolled, and the telescope was let go to begin its work. Discovery came back to Hubble twice more, in 1997 and 1999, so astronauts could repair and upgrade it.",
       "bullets": [
         "Hubble: 43 ft long, about 24,500 lb, the size of a school bus",
-        "Its solar arrays unrolled once it was clear of the bay",
-        "Five servicing missions, 1993 to 2009, were all flown by the Shuttle"
+        "Five servicing missions, 1993 to 2009, were all flown by the Shuttle",
+        "Discovery also carried John Glenn back to space in 1998, at age 77"
       ],
       "image": "renders/phase6_hubble.jpg",
       "caption": "Render: the arm releases the Hubble Space Telescope above the bay.",
@@ -350,22 +310,22 @@
       }
     },
     {
-      "marker": "P7_1998_Space_Station",
+      "marker": "P7_1999_2011_Space_Station",
       "start": 541,
       "frames": 90,
       "still": 625,
-      "year": "1998–2011",
+      "year": "1999–2011",
       "short": "Space station",
-      "date": "1998 – 2011",
+      "date": "1999 – 2011",
       "title": "7. Building the International Space Station",
-      "desc": "Thirty-seven Shuttle flights carried modules, trusses and solar arrays to build the International Space Station. A docking system in the front of the payload bay let the orbiter latch onto the station so crews and cargo could move between them.",
+      "desc": "In May 1999, on STS-96, Discovery became the first Shuttle to dock with the International Space Station. It returned many times with modules, trusses and supplies. A docking system at the front of the payload bay latched the orbiter onto the station so crews and cargo could move between them. Discovery's last mission, STS-133 in 2011, delivered a storage module and the Robonaut 2 humanoid robot.",
       "bullets": [
-        "Docking system: an airlock with a docking ring on top, added for the Mir and ISS missions",
-        "The orbiter's arm and the station's arm handed large parts to each other",
-        "On February 1, 2003, Columbia broke apart during reentry, and its crew of seven were lost. Flights resumed in 2005"
+        "Docking system: an airlock with a docking ring on top",
+        "After Columbia was lost during reentry on February 1, 2003, Discovery again flew the return-to-flight mission, STS-114, in 2005",
+        "STS-133 docked on February 26, 2011"
       ],
       "image": "renders/phase7_space_station.jpg",
-      "caption": "Render: the orbiter docked to a section of the space station.",
+      "caption": "Render: Discovery docked to the space station.",
       "view": {
         "position": [
           72,
@@ -397,30 +357,22 @@
             0
           ]
         }
-      ],
-      "photo": {
-        "file": "photos/phase7_sts135_atlantis_approaches_iss_2011-07-10.jpg",
-        "label": "2011 photo",
-        "caption": "July 10, 2011: Atlantis approaches the International Space Station on STS-135, with a cargo module in its open payload bay.",
-        "credit": "NASA, public domain.",
-        "source": "NASA ISS028-E-015564",
-        "url": "https://commons.wikimedia.org/wiki/File:STS-135_Atlantis_approaches_the_ISS.jpg"
-      }
+      ]
     },
     {
       "marker": "P8_2011_Final_Landing",
       "start": 631,
       "frames": 90,
       "still": 720,
-      "year": "Jul 2011",
+      "year": "Mar 2011",
       "short": "Last landing",
-      "date": "July 21, 2011",
-      "title": "8. Wheels Stop: The Last Landing",
-      "desc": "After 135 missions, Atlantis touched down at Kennedy Space Center before dawn on July 21, 2011, ending the program. Reentry heated the black belly tiles to about 2,300 °F, and the orbiter glided home with no engine power, flaring at the last moment and opening a drag chute on the runway.",
+      "date": "March 9, 2011",
+      "title": "8. Discovery's Last Landing",
+      "desc": "Discovery touched down at Kennedy Space Center at 11:57 a.m. on March 9, 2011, ending its 39th and final mission. It glided home with no engine power, flared at the last moment and opened a drag chute on the runway. In April 2012 it was flown on top of the 747 to Washington, D.C., and it is now on display at the Smithsonian's Steven F. Udvar-Hazy Center in Virginia.",
       "bullets": [
-        "135 missions, 355 people flown, 542 million miles traveled",
-        "Landing speed: about 215 mph",
-        "Retired orbiters are on display in Florida, Virginia and California; Enterprise is in New York"
+        "39 missions, more than any other orbiter",
+        "365 days in space, 5,830 orbits and about 148 million miles",
+        "Landing speed: about 215 mph"
       ],
       "image": "renders/phase8_final_landing.jpg",
       "caption": "Render: touchdown on the runway with the drag chute out.",
@@ -455,25 +407,12 @@
             2
           ]
         }
-      ],
-      "photo": {
-        "file": "photos/phase8_sts135_final_landing_2011-07-21.jpg",
-        "label": "2011 photo",
-        "caption": "July 21, 2011: Atlantis rolls out at Kennedy Space Center before dawn, ending the last Space Shuttle mission.",
-        "credit": "NASA, public domain.",
-        "source": "NASA, STS-135",
-        "url": "https://commons.wikimedia.org/wiki/File:NASA_shuttle_Atlantis_STS-135_final_landing.jpg"
-      }
+      ]
     }
   ],
   "visibility": [
     [
       "Prop_Lakebed",
-      1,
-      91
-    ],
-    [
-      "Prop_Tail_Cone",
       1,
       91
     ],

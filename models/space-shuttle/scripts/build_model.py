@@ -164,7 +164,7 @@ def make_materials():
     material("Trench", srgb(20, 20, 20), 1.0)
     material("Runway", srgb(92, 92, 90), 0.95)
     material("Runway_Paint", srgb(235, 235, 230), 0.8)
-    material("Lakebed", srgb(196, 178, 146), 1.0)
+    material("Lakebed", srgb(172, 170, 164), 1.0)  # used as the factory apron at Palmdale
     material("Foil_Silver", srgb(205, 205, 210), 0.25, 1.0)
     material("Solar_Blue", srgb(32, 44, 92), 0.25, 0.4)
     material("Solar_Gold", srgb(150, 104, 52), 0.35, 0.5)
@@ -1154,17 +1154,6 @@ def build_props(layout, root, boosters):
     # Dry lakebed at Edwards for the 1977 approach and landing tests.
     v, f = box(-60, 0, -0.05, 420.0, 160.0, 0.1)
     new_object("Prop_Lakebed", v, f, ["Lakebed"], collection="Props")
-
-    # Tail cone fairing used on Enterprise's first glide flights.
-    x0 = S.STATION_AFT_END - 0.1
-    rings = []
-    for i in range(11):
-        t = i / 10
-        x = x0 + 8.5 * t
-        s = (1 - t) ** 0.7 * 0.97 + 0.03
-        rings.append([L(x, y * s, 6.2 + (z - 6.2) * s) for (y, z) in fuselage_profile(S.STATION_AFT_END, 10)])
-    v, f = loft(rings)
-    new_object("Prop_Tail_Cone", v, f, ["Cone_White"], collection="Props", parent=root)
 
     # Drag chute, packed in the base of the tail, streams out after touchdown.
     cx = NOSE_X - 34.0
