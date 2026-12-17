@@ -259,6 +259,8 @@ def main():
     scene.render.engine = 'CYCLES'
     scene.cycles.device = 'CPU'
     scene.cycles.samples = 1
+    before = {k: set(getattr(bpy.data, k)) for k in ("meshes", "materials", "images", "textures")}
+    before_objects = set(bpy.data.objects.keys())
     scan = import_scan()
     parts = (sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []) or list(TARGETS)
     out = os.environ.get("SCAN_OUT", TEX_DIR)
@@ -271,8 +273,14 @@ def main():
             img.filepath = path if out != TEX_DIR else f"//textures/{name}_{kind}.jpg"
             img.source = 'FILE'
         print("baked", name, flush=True)
-    for o in scan:
+    for o in [o for o in bpy.data.objects if o.name not in before_objects]:  # the scan and its empties
         bpy.data.objects.remove(o)
+    for kind, had in before.items():  # drop the scan's meshes, material and packed photos
+        coll = getattr(bpy.data, kind)
+        for block in [b for b in coll if b not in had and b.users == 0]:
+            coll.remove(block)
+        for block in [b for b in coll if b not in had and b.name.startswith("Image_")]:
+            coll.remove(block)
     bpy.ops.wm.save_as_mainfile(filepath=BLEND if out == TEX_DIR else os.path.join(out, "test.blend"))
 
 
