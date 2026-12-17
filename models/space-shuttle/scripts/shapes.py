@@ -19,7 +19,7 @@ FUS_TOP = [(0.0, 4.65), (0.1, 4.95), (0.25, 5.2), (0.5, 5.55), (1.0, 5.98), (1.5
 # Belly (lowest line in the side view).
 FUS_BOTTOM = [(0.0, 4.65), (0.1, 4.38), (0.25, 4.22), (0.5, 4.12), (1.0, 4.0), (2.0, 3.85), (4.0, 3.6),
               (6.0, 3.36), (8.0, 3.15), (10.0, 2.97), (12.0, 2.82), (16.0, 2.66), (20.0, 2.58),
-              (26.0, 2.55), (33.0, 2.58)]
+              (26.0, 2.55), (30.5, 2.56), (32.0, 2.72), (33.0, 2.86)]  # the belly sweeps up to the body flap
 # Half width (top view). Payload bay: 17 ft wide; aft fuselage: 22 ft wide at the base.
 FUS_HALF_WIDTH = [(0.0, 0.0), (0.05, 0.3), (0.1, 0.42), (0.25, 0.62), (0.5, 0.85), (1.0, 1.12),
                   (1.5, 1.37), (2.0, 1.6), (3.0, 1.95), (4.0, 2.2), (5.0, 2.4), (6.0, 2.54), (7.0, 2.62),
@@ -66,7 +66,8 @@ SSME_NOZZLE_LEN = 3.1
 OMS_ENGINES = [("OMS_Engine_Left", 2.2, 8.85), ("OMS_Engine_Right", -2.2, 8.85)]
 
 # --- Body flap (side view) -------------------------------------------------------------------
-BODY_FLAP = {"x": (32.45, 35.9), "top": (3.75, 2.2), "bottom": (3.05, 1.85), "half_width": (3.25, 3.0)}
+# A thin plate, 2.25 m deep, angled down; its trailing edge is under the lower nozzles' exits.
+BODY_FLAP = {"x": (32.55, 34.9), "top": (3.45, 2.55), "bottom": (2.86, 2.32), "half_width": (3.2, 3.05)}
 
 # --- Landing gear ----------------------------------------------------------------------------
 # The drawings show the orbiter level with its nose wheels 1.1 m up: on the ground it sits

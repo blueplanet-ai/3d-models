@@ -407,13 +407,6 @@ def to_drawing(v):
     return Vector((NOSE_X - v.x, v.y, v.z))
 
 
-def assign_by_position(verts, faces, rule):
-    mats = []
-    for c, n in zip(face_centers(verts, faces), face_normals(verts, faces)):
-        mats.append(rule(to_drawing(c), Vector((-n.x, n.y, n.z))))
-    return mats
-
-
 def build_fuselage(root):
     q = 36
     # Forward fuselage: nose to the payload bay's forward bulkhead, closed.
@@ -487,6 +480,12 @@ def wing_te_x(y):
     return x0 + (x1 - x0) * (y - y0) / (y1 - y0)
 
 
+def elevon_hinge_x(y):
+    """Drawing x of the elevon hinge line at span y: the elevons are 2.35 m deep inboard, 1.75 m at the tip."""
+    chord = 2.35 - 0.6 * min(1.0, max(0.0, (y - 4.3) / 7.2))
+    return wing_te_x(max(y, 2.65)) - chord
+
+
 def thickness_shape(s, peak):
     """Airfoil thickness distribution scaled to 1 at its maximum, peaking at chord fraction `peak`."""
     p = math.log(0.3) / math.log(peak)
@@ -537,14 +536,14 @@ def build_wing(root, sign, name):
         if ay > S.WING_TIP_Y - 0.15:
             return 1
         return 0
-    obj = new_object(name, v, f, ["Tile_White", "Tile_Black", "RCC_Gray"], assign_by_position(v, f, rule), parent=root)
+    # The rule runs after the face normals are made to point outward: a mirrored wing's faces are
+    # wound the other way, so judging "up" from the raw winding painted one wing's top black.
+    obj = new_object(name, v, f, ["Tile_White", "Tile_Black", "RCC_Gray"], parent=root, rule=rule)
 
     # Panel lines for the texture: distance aft of the elevon hinge line, and the span position.
     def elevon(co):
         x, y = NOSE_X - co.x, abs(co.y)
-        xt = wing_te_x(max(y, 2.65))
-        chord = 2.35 - 0.6 * min(1.0, max(0.0, (y - 4.3) / 7.2))
-        return (x - (xt - chord), y, 1.0)
+        return (x - elevon_hinge_x(y), y, 1.0)
     add_panel_attribute(obj, elevon)
 
 
@@ -573,7 +572,7 @@ def build_tail(root):
         if x - xl < 0.5 or z > S.TAIL_TIP_Z - 0.2 or xt - x < 0.25:
             return 1
         return 0
-    obj = new_object("Tail_Fin", v, f, ["Tile_White", "Tile_Black"], assign_by_position(v, f, rule), parent=root)
+    obj = new_object("Tail_Fin", v, f, ["Tile_White", "Tile_Black"], parent=root, rule=rule)
 
     # Panel lines for the texture: the rudder/speed brake hinge, and its height.
     def rudder(co):
@@ -604,9 +603,7 @@ def build_pods(root):
             rings.append(ring)
         v, f = loft(rings)
 
-        def rule(c, n):
-            return 1 if n.x > 0.7 else 0
-        new_object(f"OMS_Pod_{side}", v, f, ["Tile_White", "Tile_Black"], assign_by_position(v, f, rule), parent=root)
+        new_object(f"OMS_Pod_{side}", v, f, ["Tile_White"], parent=root)
         # Aft RCS housing below the OMS engine, with four side-firing thrusters.
         bv, bf = box(NOSE_X - 33.15, sign * 3.42, 7.7, 1.5, 1.05, 1.1)
         parts = [(bv, bf, 0)]
@@ -616,7 +613,7 @@ def build_pods(root):
                            base=L(x, sign * 3.9, 7.95), axis=Vector((0, sign, 0)))
             parts.append((pv, pf, 1))
         v, f, mi = combine(parts)
-        new_object(f"RCS_Aft_{side}", v, f, ["Tile_Black", "Engine_Dark"], mi, parent=root)
+        new_object(f"RCS_Aft_{side}", v, f, ["Tile_White", "Engine_Dark"], mi, parent=root)
 
 
 def build_body_flap(root):
@@ -783,6 +780,30 @@ def build_windows(root):
             parts.append((pv, pf))
     v, f, mi = combine(parts)
     new_object("RCS_Forward", v, f, ["Engine_Dark"], parent=root)
+
+
+def build_markers(root):
+    """Empty points where the page pins its numbered hotspot markers (exhibit.md `marker`).
+    A part's bounding-box center can sit off the part, or behind another part's center."""
+    y = 8.0  # on the starboard wing (negative y), the side the page's first view shows
+    x = wing_le_x(y) + 0.25
+    t = lerp_table(S.WING_THICKNESS, y)
+    z = bottom_z(x) + (y - 2.65) * math.tan(math.radians(S.WING_DIHEDRAL_DEG)) + 0.12 * t + 0.35 * t
+    points = {
+        "Marker_Cockpit": (5.4, 0.55, 7.95),  # on the windshield
+        "Marker_Wing_Leading_Edge": (x, -y, z),
+        "Marker_Nose_Thrusters": (1.75, -1.45, 5.35),  # the starboard thruster ports
+        "Marker_OMS_Pod": (28.2, -3.35, 8.95),  # forward on the starboard pod, clear of the engines
+        "Marker_Main_Engines": (35.3, -2.85, 5.3),  # beside the starboard engine's nozzle exit
+        "Marker_Main_Gear": (23.86, -4.1, 0.6),  # outboard of the starboard wheels
+        "Marker_Body_Flap": (34.5, -2.3, 2.75),  # starboard trailing corner, clear of the engines
+    }
+    for name, (px, py, pz) in points.items():
+        e = bpy.data.objects.new(name, None)
+        e.empty_display_size = 0.3
+        bpy.data.collections["Orbiter"].objects.link(e)
+        e.parent = root
+        e.location = L(px, py, pz)
 
 
 def wheel(center, radius, width, axis=Vector((0, 1, 0)), segments=24):
@@ -1324,6 +1345,7 @@ def main():
     build_body_flap(root)
     build_engines(root)
     build_windows(root)
+    build_markers(root)
     build_gear(root)
     build_cabin(root)
     build_bay(root)
