@@ -49,7 +49,15 @@
             0
           ]
         }
-      ]
+      ],
+      "photo": {
+        "file": "photos/phase1_discovery_rollout_1983-10.jpg",
+        "label": "1983 photo",
+        "caption": "October 1983: Discovery's rollout ceremony at Rockwell's plant in Palmdale, California, with the STS-41-D crew on the stage.",
+        "credit": "NASA, public domain.",
+        "source": "NASA",
+        "url": "https://commons.wikimedia.org/wiki/File:Discovery_rollout_ceremony.jpg"
+      }
     },
     {
       "marker": "P2_1984_Stacking",
@@ -108,7 +116,15 @@
             0
           ]
         }
-      ]
+      ],
+      "photo": {
+        "file": "photos/phase2_sts41d_on_pad_1984-08-29.jpg",
+        "label": "1984 photo",
+        "caption": "August 29, 1984: Discovery on Launch Pad 39A the day before its first launch.",
+        "credit": "NASA, public domain.",
+        "source": "NASA on The Commons (Flickr)",
+        "url": "https://commons.wikimedia.org/wiki/File:STS-41D_on_Launch_Pad_(19059938111).jpg"
+      }
     },
     {
       "marker": "P3_1984_First_Launch",
@@ -158,7 +174,15 @@
             0
           ]
         }
-      ]
+      ],
+      "photo": {
+        "file": "photos/phase3_sts41d_launch_1984-08-30.jpg",
+        "label": "1984 photo",
+        "caption": "August 30, 1984: Discovery lifts off on STS-41-D, its first flight.",
+        "credit": "NASA, public domain.",
+        "source": "NASA",
+        "url": "https://commons.wikimedia.org/wiki/File:STS-41-D_launch_August_30,_1984.jpg"
+      }
     },
     {
       "marker": "P4_1988_Return_To_Flight",
@@ -208,7 +232,15 @@
             0
           ]
         }
-      ]
+      ],
+      "photo": {
+        "file": "photos/phase4_sts26_launch_1988-09-29.jpg",
+        "label": "1988 photo",
+        "caption": "September 29, 1988: Discovery lifts off from Pad 39B on STS-26, the first Shuttle flight after the Challenger accident.",
+        "credit": "NASA, public domain.",
+        "source": "NASA GPN-2000-001870",
+        "url": "https://commons.wikimedia.org/wiki/File:STS-26_Return_to_Flight_Launch_-_GPN-2000-001870.jpg"
+      }
     },
     {
       "marker": "P5_1990_Hubble_In_Bay",
@@ -258,7 +290,15 @@
             0
           ]
         }
-      ]
+      ],
+      "photo": {
+        "file": "photos/phase5_sts31_hubble_arrays_1990-04-25.jpg",
+        "label": "1990 photo",
+        "caption": "April 1990: Hubble on Discovery's robot arm as its solar arrays unfold, during STS-31.",
+        "credit": "NASA, public domain.",
+        "source": "NASA, STS-31",
+        "url": "https://commons.wikimedia.org/wiki/File:STS-31_Hubble_Space_Telescope_(HST)_solar_array_(SA)_deploy_aboard_Discovery.jpg"
+      }
     },
     {
       "marker": "P6_1990_Hubble_Release",
@@ -357,7 +397,15 @@
             0
           ]
         }
-      ]
+      ],
+      "photo": {
+        "file": "photos/phase7_sts133_discovery_approaches_iss_2011-02-26.jpg",
+        "label": "2011 photo",
+        "caption": "February 26, 2011: Discovery approaches the International Space Station on STS-133, its last mission, photographed from the station.",
+        "credit": "NASA, public domain.",
+        "source": "NASA, Expedition 26",
+        "url": "https://commons.wikimedia.org/wiki/File:STS-133_Discovery_approaches_the_ISS.jpg"
+      }
     },
     {
       "marker": "P8_2011_Final_Landing",
@@ -407,7 +455,15 @@
             2
           ]
         }
-      ]
+      ],
+      "photo": {
+        "file": "photos/phase8_sts133_final_landing_2011-03-09.jpg",
+        "label": "2011 photo",
+        "caption": "March 9, 2011: with its drag chute out, Discovery rolls down Runway 15 at Kennedy Space Center at the end of its final flight.",
+        "credit": "NASA/Jack Pfaller, public domain.",
+        "source": "NASA, STS-133",
+        "url": "https://commons.wikimedia.org/wiki/File:Space_Shuttle_Discovery_makes_its_final_landing_at_the_conclusion_of_STS-133.jpg"
+      }
     }
   ],
   "visibility": [
