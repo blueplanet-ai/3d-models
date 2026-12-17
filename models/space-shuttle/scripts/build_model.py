@@ -135,7 +135,7 @@ def make_materials():
     material("Window", srgb(12, 16, 22), 0.12, 0.1)
     material("Bay_Liner", srgb(176, 178, 180), 0.75)
     material("Radiator", srgb(214, 220, 228), 0.3, 0.35)
-    material("Nozzle", srgb(178, 176, 172), 0.42, 0.55)
+    material("Nozzle", srgb(150, 142, 132), 0.38, 0.8)
     material("Nozzle_Inside", srgb(40, 38, 36), 0.5, 0.6)
     material("Engine_Metal", srgb(120, 116, 110), 0.45, 0.85)
     material("Engine_Dark", srgb(52, 52, 54), 0.5, 0.5)
@@ -343,6 +343,13 @@ half_w = pchip(S.FUS_HALF_WIDTH)
 shoulder_z = pchip(S.FUS_SHOULDER)
 
 
+def add_panel_attribute(obj, fn):
+    """Store fn(vertex) = (distance aft of a hinge line, span position, kind) for texture.py."""
+    attr = obj.data.attributes.new("panel", 'FLOAT_VECTOR', 'POINT')
+    for v, a in zip(obj.data.vertices, attr.data):
+        a.vector = fn(v.co + obj.location)
+
+
 def fuselage_profile(x, q=14, upper_only=False, lower_only=False, inset=0.0):
     """Cross-section at station x as (y, z) points, from the top centerline around the port side,
     under the belly and up the starboard side. The roof is an ellipse (the payload bay doors
@@ -408,7 +415,7 @@ def assign_by_position(verts, faces, rule):
 
 
 def build_fuselage(root):
-    q = 26
+    q = 36
     # Forward fuselage: nose to the payload bay's forward bulkhead, closed.
     xs = [0.03, 0.08, 0.15, 0.25, 0.4, 0.55, 0.7, 0.85, 1.0, 1.15]
     x = 1.15
@@ -418,7 +425,7 @@ def build_fuselage(root):
     xs[-1] = S.STATION_PAYLOAD_BAY[0]
     rings = [[L(0.0, 0.0, 4.65)]]
     for x in xs:
-        rings.append([L(x, y, z) for (y, z) in fuselage_profile(x, 26)])
+        rings.append([L(x, y, z) for (y, z) in fuselage_profile(x, 36)])
     v, f = loft(rings, cap_start=False, cap_end=True)
     new_object("Fuselage_Forward", v, f, ["Tile_White", "Tile_Black", "RCC_Gray"], parent=root, solidify=0.06,
                cuts=FUSELAGE_CUTS, rule=fuselage_material)
@@ -446,7 +453,7 @@ def build_fuselage(root):
     for side, sign in (("Port", 1), ("Starboard", -1)):
         rings = []
         for x in [x0 + (x1 - x0) * i / 18 for i in range(19)]:
-            up = fuselage_profile(x, 16, upper_only=True)  # from top center to the port hinge
+            up = fuselage_profile(x, 24, upper_only=True)  # from top center to the port hinge
             rings.append([L(x, sign * y, z) for (y, z) in up])
         v, f = loft(rings, closed=False)
         obj = new_object(f"Doors_{side}", v, f, ["Tile_White"], parent=root, solidify=0.05,
@@ -489,9 +496,9 @@ def thickness_shape(s, peak):
 
 
 def build_wing(root, sign, name):
-    ys = [1.6, 2.65, 3.05, 3.68, 4.15, 4.3, 4.55, 4.9, 5.3, 5.9, 6.5, 7.5, 8.5, 9.5, 10.5, 11.2, 11.55,
-          11.8, S.WING_TIP_Y]
-    m = 28
+    ys = [1.6, 2.65, 2.85, 3.05, 3.35, 3.68, 3.9, 4.15, 4.3, 4.42, 4.55, 4.72, 4.9, 5.1, 5.3, 5.6, 5.9, 6.2,
+          6.5, 7.0, 7.5, 8.0, 8.5, 9.0, 9.5, 10.0, 10.5, 10.85, 11.2, 11.4, 11.55, 11.68, 11.8, S.WING_TIP_Y]
+    m = 44
     s_list = [0.5 * (1 - math.cos(math.pi * i / m)) for i in range(m + 1)]
     rings = []
     dihedral = math.tan(math.radians(S.WING_DIHEDRAL_DEG))
@@ -530,12 +537,20 @@ def build_wing(root, sign, name):
         if ay > S.WING_TIP_Y - 0.15:
             return 1
         return 0
-    new_object(name, v, f, ["Tile_White", "Tile_Black", "RCC_Gray"], assign_by_position(v, f, rule), parent=root)
+    obj = new_object(name, v, f, ["Tile_White", "Tile_Black", "RCC_Gray"], assign_by_position(v, f, rule), parent=root)
+
+    # Panel lines for the texture: distance aft of the elevon hinge line, and the span position.
+    def elevon(co):
+        x, y = NOSE_X - co.x, abs(co.y)
+        xt = wing_te_x(max(y, 2.65))
+        chord = 2.35 - 0.6 * min(1.0, max(0.0, (y - 4.3) / 7.2))
+        return (x - (xt - chord), y, 1.0)
+    add_panel_attribute(obj, elevon)
 
 
 def build_tail(root):
-    zs = [S.TAIL_ROOT_Z + (S.TAIL_TIP_Z - S.TAIL_ROOT_Z) * i / 14 for i in range(15)]
-    m = 20
+    zs = [S.TAIL_ROOT_Z + (S.TAIL_TIP_Z - S.TAIL_ROOT_Z) * i / 24 for i in range(25)]
+    m = 32
     s_list = [0.5 * (1 - math.cos(math.pi * i / m)) for i in range(m + 1)]
     rings = []
     for z in zs:
@@ -558,11 +573,18 @@ def build_tail(root):
         if x - xl < 0.5 or z > S.TAIL_TIP_Z - 0.2 or xt - x < 0.25:
             return 1
         return 0
-    new_object("Tail_Fin", v, f, ["Tile_White", "Tile_Black"], assign_by_position(v, f, rule), parent=root)
+    obj = new_object("Tail_Fin", v, f, ["Tile_White", "Tile_Black"], assign_by_position(v, f, rule), parent=root)
+
+    # Panel lines for the texture: the rudder/speed brake hinge, and its height.
+    def rudder(co):
+        x, z = NOSE_X - co.x, co.z
+        xl, xt = lerp_table(S.TAIL_LE, z), lerp_table(S.TAIL_TE, z)
+        return (x - (xt - 0.38 * (xt - xl)), z, 2.0)
+    add_panel_attribute(obj, rudder)
 
 
 def build_pods(root):
-    xs = [S.POD_X[0] + (S.POD_X[1] - S.POD_X[0]) * i / 16 for i in range(17)]
+    xs = [S.POD_X[0] + (S.POD_X[1] - S.POD_X[0]) * i / 28 for i in range(29)]
     for side, sign in (("Left", 1), ("Right", -1)):
         rings = []
         for x in xs:
@@ -573,8 +595,8 @@ def build_pods(root):
             yc, zc = (yo + yi) / 2, (zt + zb) / 2
             ay, az = (yo - yi) / 2, (zt - zb) / 2
             ring = []
-            for k in range(28):
-                a = 2 * math.pi * k / 28
+            for k in range(48):
+                a = 2 * math.pi * k / 48
                 c, s = math.cos(a), math.sin(a)
                 n = 2.25
                 ring.append(L(x, sign * (yc + ay * math.copysign(abs(c) ** (2 / n), c)),
@@ -632,20 +654,35 @@ def ssme_parts():
     """One main engine in its own frame: +Z out of the nozzle, the exit at Z=0."""
     L_n = S.SSME_NOZZLE_LEN
     re, rt = S.SSME_EXIT_R, 0.14
+    parts_extra = []
     outer, inner = [], []
-    for i in range(25):
-        s = i / 24
+    for i in range(41):
+        s = i / 40
         r = rt + (re - rt) * (1 - (1 - s) ** 2.2) ** 0.9
         h = -L_n + L_n * s
         outer.append((r + 0.03, h))
         inner.append((r, h))
     # nozzle shell: outside, lip, inside
     prof = outer + [(re, 0.0)] + list(reversed(inner))
-    nv, nf = lathe(prof, 40, start_cap=False, end_cap=False)
+    nv, nf = lathe(prof, 72, start_cap=False, end_cap=False)
+    # Stiffening hoops and the coolant manifold around the bell
+    for s, w in ((0.32, 0.05), (0.55, 0.05), (0.78, 0.06), (0.985, 0.09)):
+        r = rt + (re - rt) * (1 - (1 - s) ** 2.2) ** 0.9 + 0.03
+        h = -L_n + L_n * s
+        hv, hf = lathe([(r, h - w), (r + 0.045, h - w * 0.6), (r + 0.045, h + w * 0.6), (r, h + w)], 72,
+                       start_cap=False, end_cap=False)
+        parts_extra.append((hv, hf, 0))
     # Main combustion chamber, powerhead and turbopumps forward of the throat
-    cv, cf = lathe([(0.0, -L_n - 0.9), (0.28, -L_n - 0.9), (0.3, -L_n - 0.3), (0.2, -L_n + 0.02), (0.0, -L_n + 0.02)], 24)
-    pv, pf = lathe([(0.0, -L_n - 1.5), (0.5, -L_n - 1.5), (0.55, -L_n - 0.85), (0.0, -L_n - 0.85)], 24)
-    parts = [(nv, nf, 0), (cv, cf, 1), (pv, pf, 1)]
+    cv, cf = lathe([(0.0, -L_n - 0.9), (0.28, -L_n - 0.9), (0.3, -L_n - 0.3), (0.2, -L_n + 0.02), (0.0, -L_n + 0.02)], 40)
+    pv, pf = lathe([(0.0, -L_n - 1.5), (0.5, -L_n - 1.5), (0.55, -L_n - 0.85), (0.0, -L_n - 0.85)], 40)
+    parts = [(nv, nf, 0), (cv, cf, 1), (pv, pf, 1)] + parts_extra
+    # Propellant ducts from the turbopumps down to the manifold
+    for ang in (20, 140, 260):
+        a = math.radians(ang)
+        top = Vector((0.45 * math.cos(a), 0.45 * math.sin(a), -L_n - 0.95))
+        bot = Vector(((rt + 0.25) * math.cos(a), (rt + 0.25) * math.sin(a), -L_n + 0.25))
+        dv, df = cylinder_between(top, bot, 0.07, 12)
+        parts.append((dv, df, 2))
     for ang, r, length in ((40, 0.22, 0.9), (200, 0.26, 0.9), (300, 0.17, 0.7)):
         a = math.radians(ang)
         base = Vector((0.62 * math.cos(a), 0.62 * math.sin(a), -L_n - 1.4))

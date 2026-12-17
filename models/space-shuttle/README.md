@@ -17,6 +17,7 @@ The outline is measured from the Historic American Engineering Record's drawings
 | [`scripts/shapes.py`](./scripts/shapes.py) | Dimensions measured from the HAER drawings |
 | [`scripts/build_model.py`](./scripts/build_model.py) | Builds every object from `shapes.py` and saves the `.blend` |
 | [`scripts/animate.py`](./scripts/animate.py) | Keys the eight phases (rollout, stacking, first launch, return to flight, orbit, Hubble, space station, last landing) |
+| [`scripts/texture.py`](./scripts/texture.py) | Bakes the heat-shield textures (tile grids, blanket quilting, elevon and rudder panel lines, tile-to-tile shading, weathering) and the runway asphalt into `textures/` |
 | [`scripts/render.py`](./scripts/render.py) | Renders the phase stills, card and hero image with Cycles |
 | [`scripts/export_web.py`](./scripts/export_web.py) | Exports the model and its motion to `web/model.glb` |
 | [`photos/`](./photos/) | NASA photos for each phase, with [credits](./photos/CREDITS.md) |
@@ -31,6 +32,7 @@ From `models/space-shuttle/`, in this order. On macOS, `blender` is `/Applicatio
 ```sh
 blender -b --python-exit-code 1 -P scripts/build_model.py
 blender -b --python-exit-code 1 -P scripts/animate.py
+blender -b --python-exit-code 1 -P scripts/texture.py           # about 3 minutes on 4 CPU cores
 blender -b --python-exit-code 1 -P scripts/render.py            # add -- --scale 50 --samples 16 for a quick look
 blender -b --python-exit-code 1 -P scripts/export_web.py
 ```

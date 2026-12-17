@@ -93,6 +93,7 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
   resize();
 
   let env: { update?: (camera: THREE.Camera) => void } = {};
+  let studioKey: THREE.DirectionalLight | null = null;
   if (config.environment === 'bay') {
     env = addBayEnvironment(scene, renderer);
     controls.maxPolarAngle = Math.PI * 0.49;
@@ -100,10 +101,21 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
     scene.background = new THREE.Color('#12151c');
     const pmrem = new THREE.PMREMGenerator(renderer);
     scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    const key = new THREE.DirectionalLight(0xffffff, 2);
-    key.position.set(3, 5, 4);
-    scene.add(key);
+    // A warm key light that casts soft shadows. It and its shadow box follow the point the camera
+    // looks at, so shadows stay sharp wherever the model is (the timeline moves it a long way).
+    const key = new THREE.DirectionalLight(0xfff3e2, 2.6);
+    key.castShadow = true;
+    key.shadow.mapSize.set(2048, 2048);
+    key.shadow.bias = -0.0004;
+    key.shadow.normalBias = 0.04;
+    key.shadow.radius = 3;
+    scene.add(key, key.target);
+    scene.add(new THREE.HemisphereLight(0xdfe8ff, 0x3a342c, 0.35));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
+    studioKey = key;
   }
+  const KEY_DIRECTION = new THREE.Vector3(3, 5, 4).normalize();
 
   // --- Model ---
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -129,6 +141,18 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
     if ((o as THREE.Mesh).isMesh) meshes.push(o as THREE.Mesh);
   });
   const original = new Map(meshes.map(m => [m, m.material]));
+  if (studioKey) {
+    for (const m of meshes) m.castShadow = m.receiveShadow = true;
+    // Size the shadow box to the model (at least 20 m, at most 70 m across).
+    const size = new THREE.Box3().setFromObject(gltf.scene).getSize(new THREE.Vector3());
+    const half = THREE.MathUtils.clamp(Math.max(size.x, size.z) * 0.35, 10, 35);
+    const cam = studioKey.shadow.camera;
+    cam.left = cam.bottom = -half;
+    cam.right = cam.top = half;
+    cam.near = 1;
+    cam.far = half * 6;
+    cam.updateProjectionMatrix();
+  }
   const nameOf = new Map(meshes.map(m => [m, blenderName(m)]));
   const partOf = new Map(meshes.map(m => [m, config.parts.findIndex(p => startsWithAny(nameOf.get(m)!, p.match))]));
 
@@ -542,6 +566,11 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
     }
     controls.update();
     env.update?.(camera);
+    if (studioKey) {
+      studioKey.castShadow = mode !== 'inside'; // the see-through X-ray parts shouldn't cast shadows
+      studioKey.target.position.copy(controls.target);
+      studioKey.position.copy(controls.target).addScaledVector(KEY_DIRECTION, studioKey.shadow.camera.far / 2);
+    }
     updateLabels();
     renderer.render(scene, camera);
   });
