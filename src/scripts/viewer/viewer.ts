@@ -97,6 +97,7 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
     prepareModel?: (model: THREE.Object3D) => void;
     setShadows?: (on: boolean) => void;
   } = {};
+  let studioKey: THREE.DirectionalLight | null = null;
   if (config.environment === 'bay') {
     env = addBayEnvironment(scene, renderer);
     controls.maxPolarAngle = Math.PI * 0.49;
@@ -104,10 +105,21 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
     scene.background = new THREE.Color('#12151c');
     const pmrem = new THREE.PMREMGenerator(renderer);
     scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    const key = new THREE.DirectionalLight(0xffffff, 2);
-    key.position.set(3, 5, 4);
-    scene.add(key);
+    // A warm key light that casts soft shadows. It and its shadow box follow the point the camera
+    // looks at, so shadows stay sharp wherever the model is (the timeline moves it a long way).
+    const key = new THREE.DirectionalLight(0xfff3e2, 2.6);
+    key.castShadow = true;
+    key.shadow.mapSize.set(2048, 2048);
+    key.shadow.bias = -0.0004;
+    key.shadow.normalBias = 0.04;
+    key.shadow.radius = 3;
+    scene.add(key, key.target);
+    scene.add(new THREE.HemisphereLight(0xdfe8ff, 0x3a342c, 0.35));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
+    studioKey = key;
   }
+  const KEY_DIRECTION = new THREE.Vector3(3, 5, 4).normalize();
 
   // --- Model ---
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -134,6 +146,18 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
     if ((o as THREE.Mesh).isMesh) meshes.push(o as THREE.Mesh);
   });
   const original = new Map(meshes.map(m => [m, m.material]));
+  if (studioKey) {
+    for (const m of meshes) m.castShadow = m.receiveShadow = true;
+    // Size the shadow box to the model (at least 20 m, at most 70 m across).
+    const size = new THREE.Box3().setFromObject(gltf.scene).getSize(new THREE.Vector3());
+    const half = THREE.MathUtils.clamp(Math.max(size.x, size.z) * 0.35, 10, 35);
+    const cam = studioKey.shadow.camera;
+    cam.left = cam.bottom = -half;
+    cam.right = cam.top = half;
+    cam.near = 1;
+    cam.far = half * 6;
+    cam.updateProjectionMatrix();
+  }
   const nameOf = new Map(meshes.map(m => [m, blenderName(m)]));
   const partOf = new Map(meshes.map(m => [m, config.parts.findIndex(p => startsWithAny(nameOf.get(m)!, p.match))]));
 
@@ -435,6 +459,90 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
     else root.querySelector<HTMLElement>('[data-viewer-shell]')?.requestFullscreen?.();
   });
 
+  // --- On-screen and keyboard navigation (for a mouse without a wheel or touchpad gestures) ---
+  const hint = $('[data-hint]');
+  const modeButtons = [...root.querySelectorAll<HTMLButtonElement>('[data-nav-mode]')];
+  function setNavMode(next: 'rotate' | 'pan') {
+    const pan = next === 'pan';
+    controls.mouseButtons.LEFT = pan ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE;
+    controls.mouseButtons.RIGHT = pan ? THREE.MOUSE.ROTATE : THREE.MOUSE.PAN;
+    controls.touches.ONE = pan ? THREE.TOUCH.PAN : THREE.TOUCH.ROTATE;
+    modeButtons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.navMode === next)));
+    if (hint) hint.textContent = pan
+      ? 'Drag to slide · Scroll or pinch to zoom · Right-drag to turn'
+      : 'Drag to turn · Scroll or pinch to zoom · Right-drag to pan';
+  }
+  modeButtons.forEach(b => b.addEventListener('click', () => setNavMode(b.dataset.navMode as 'rotate' | 'pan')));
+
+  const offset = new THREE.Vector3();
+  /** Move the camera toward (factor < 1) or away from (factor > 1) what it looks at. */
+  function zoomBy(factor: number) {
+    move = null;
+    offset.copy(camera.position).sub(controls.target);
+    const dist = THREE.MathUtils.clamp(offset.length() * factor, controls.minDistance, controls.maxDistance);
+    camera.position.copy(controls.target).addScaledVector(offset.normalize(), dist);
+  }
+  const spherical = new THREE.Spherical();
+  /** Turn the camera around what it looks at, in radians. */
+  function orbitBy(dTheta: number, dPhi: number) {
+    move = null;
+    offset.copy(camera.position).sub(controls.target);
+    spherical.setFromVector3(offset);
+    spherical.theta += dTheta;
+    spherical.phi = THREE.MathUtils.clamp(spherical.phi + dPhi, Math.max(0.01, controls.minPolarAngle), Math.min(Math.PI - 0.01, controls.maxPolarAngle));
+    camera.position.copy(controls.target).add(offset.setFromSpherical(spherical));
+  }
+  const right = new THREE.Vector3();
+  const up = new THREE.Vector3();
+  /** Slide the camera and what it looks at, by fractions of the viewing distance. */
+  function panBy(dx: number, dy: number) {
+    move = null;
+    const dist = camera.position.distanceTo(controls.target);
+    right.setFromMatrixColumn(camera.matrix, 0).multiplyScalar(dx * dist);
+    up.setFromMatrixColumn(camera.matrix, 1).multiplyScalar(dy * dist);
+    camera.position.add(right).add(up);
+    controls.target.add(right).add(up);
+  }
+
+  // Zoom buttons: a click is one step; holding keeps zooming until release.
+  const ZOOM_STEP = 0.8;
+  let zoomHold: { dir: number; delay: number } | null = null;
+  const stopZoom = () => { zoomHold = null; };
+  root.querySelectorAll<HTMLButtonElement>('[data-zoom]').forEach(b => {
+    const dir = b.dataset.zoom === 'in' ? -1 : 1;
+    b.addEventListener('pointerdown', e => {
+      if (e.button !== 0) return;
+      b.setPointerCapture(e.pointerId);
+      zoomBy(dir < 0 ? ZOOM_STEP : 1 / ZOOM_STEP);
+      zoomHold = { dir, delay: 0.35 };
+    });
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => b.addEventListener(t, stopZoom));
+    // Enter or Space on the focused button (a pointer click is already handled on pointerdown).
+    b.addEventListener('click', e => { if (e.detail === 0) zoomBy(dir < 0 ? ZOOM_STEP : 1 / ZOOM_STEP); });
+  });
+
+  // Keys work while the model or one of its buttons has focus, so the page still scrolls normally.
+  renderer.domElement.tabIndex = 0;
+  renderer.domElement.setAttribute('role', 'img');
+  renderer.domElement.setAttribute('aria-label', 'Interactive 3D model. Arrow keys turn it, Shift with arrow keys slides it, plus and minus zoom, H returns to the starting view.');
+  const TURN = THREE.MathUtils.degToRad(5);
+  const SLIDE = 0.04;
+  stage.addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const arrows: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] };
+    const a = arrows[e.key];
+    if (a) {
+      if (e.shiftKey) panBy(-a[0] * SLIDE, -a[1] * SLIDE);
+      else orbitBy(-a[0] * TURN, -a[1] * TURN);
+    } else if (e.key === '+' || e.key === '=') zoomBy(0.9);
+    else if (e.key === '-' || e.key === '_') zoomBy(1 / 0.9);
+    else if (e.key === 'r' || e.key === 'R') setNavMode('rotate');
+    else if (e.key === 'p' || e.key === 'P') setNavMode('pan');
+    else if (e.key === 'h' || e.key === 'H') moveCamera(homeView());
+    else return;
+    e.preventDefault();
+  });
+
   // --- Start ---
   enterExplore();
   moveCamera(homeView(), true);
@@ -451,6 +559,10 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
     const dt = Math.min(timer.getDelta(), 0.1); // don't jump ahead after a background tab
     if (!onScreen) return;
     if (mode === 'timeline') timeline?.tick(dt);
+    if (zoomHold) {
+      zoomHold.delay -= dt;
+      if (zoomHold.delay <= 0) zoomBy(Math.exp(zoomHold.dir * 1.4 * dt));
+    }
     if (move) {
       move.t = Math.min(1, move.t + dt / CAMERA_MOVE_SECONDS);
       const e = move.t * move.t * (3 - 2 * move.t);
@@ -460,6 +572,11 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
     }
     controls.update();
     env.update?.(camera, dt);
+    if (studioKey) {
+      studioKey.castShadow = mode !== 'inside'; // the see-through X-ray parts shouldn't cast shadows
+      studioKey.target.position.copy(controls.target);
+      studioKey.position.copy(controls.target).addScaledVector(KEY_DIRECTION, studioKey.shadow.camera.far / 2);
+    }
     updateLabels();
     renderer.render(scene, camera);
   });
