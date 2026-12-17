@@ -72,6 +72,7 @@ export async function createTimeline(o: {
   function showFrame(frame: number) {
     mixer.setTime(Math.min(frame / fps, lastFrame / fps - 1e-4));
     for (const v of visibility) v.object!.visible = frame >= v.show && frame < v.hide;
+    gltf.scene.updateMatrixWorld(true);
   }
 
   // --- Panel ---

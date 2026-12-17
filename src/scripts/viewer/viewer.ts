@@ -160,7 +160,9 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
   const box = new THREE.Box3();
   const boxOf = (objects: THREE.Object3D[]) => {
     box.makeEmpty();
-    for (const o of objects) box.expandByObject(o);
+    // expandByObject refreshes only the object's own matrix, so bring its parents up to date first:
+    // after the animation mixer moves a parent (the shuttle's Orbiter root), they are stale.
+    for (const o of objects) { o.updateWorldMatrix(true, false); box.expandByObject(o); }
     return box.clone();
   };
 
