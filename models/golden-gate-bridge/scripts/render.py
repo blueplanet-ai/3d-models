@@ -9,9 +9,10 @@ Options after `--`:
     --phase N        only render the still for phase N (1-7)
     --scale PERCENT  resolution percentage, e.g. 25 for a quick look (default 100)
     --out DIR        output folder (default renders/)
+    --samples N      Cycles samples per pixel (default 96)
 
 Still frames and file names come from `phases[].still` and `phases[].image` in timeline.json.
-The .blend file is never saved.
+Renders use Cycles. The .blend file is never saved.
 """
 
 import argparse
@@ -31,6 +32,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--phase", type=int, choices=range(1, 8))
     parser.add_argument("--scale", type=int, default=100)
     parser.add_argument("--out", default=bpy.path.abspath("//renders"))
+    parser.add_argument("--samples", type=int, default=96)
     return parser.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [])
 
 
@@ -41,6 +43,10 @@ def main() -> None:
     remap, _ = setup["make_remap"](timeline["phases"])
     scene = bpy.context.scene
     scene.render.resolution_percentage = args.scale
+    # Cycles, for the haze and the textured paint; it also runs on machines without a GPU.
+    scene.render.engine = 'CYCLES'
+    scene.cycles.samples = args.samples
+    scene.cycles.use_denoising = True
     image = scene.render.image_settings
 
     if args.video:

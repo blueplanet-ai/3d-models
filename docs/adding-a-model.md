@@ -40,7 +40,7 @@ In `exhibit.md`, each part lists its prefixes (`match: [Cable_Main, Cable_Bands]
 
 ## File sizes
 
-The build compresses each GLB with Meshopt (the Golden Gate Bridge went from 4.5 MB to 1.0 MB) and warns above 25 MB. GitHub Pages allows a 1 GB site, so the collection has plenty of room. If it ever outgrows that, host the GLB files on object storage such as Cloudflare R2.
+The build compresses each GLB with Meshopt (the Golden Gate Bridge, with its textures, goes from 9.9 MB to 4.1 MB; JPEG textures pass through as they are) and warns above 25 MB. GitHub Pages allows a 1 GB site, so the collection has plenty of room. If it ever outgrows that, host the GLB files on object storage such as Cloudflare R2.
 
 ## Historical photos
 
