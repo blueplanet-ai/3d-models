@@ -55,14 +55,22 @@ const repoFolder = `https://github.com/blueplanet-ai/blueprint-museum/tree/main/
           <div class="labels" data-labels></div>
           <div class="status" data-status role="status">Loading the model…</div>
           <div class="stage-tools">
-            <button data-reset aria-label="Reset view" title="Reset view"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4" /></svg></button>
             <button data-fullscreen aria-label="Full screen" title="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg></button>
           </div>
           <figure class="closeup" data-closeup hidden>
             <div class="closeup-gl" data-closeup-stage></div>
             <figcaption data-closeup-caption></figcaption>
           </figure>
-          <p class="hint">Drag to turn · Scroll or pinch to zoom · Right-drag to pan</p>
+          <div class="nav-rail" role="toolbar" aria-label="Move the view" aria-orientation="vertical">
+            <button data-nav-mode="rotate" aria-pressed="true" aria-label="Rotate: drag turns the model (R)" data-tip="Rotate: drag turns the model" data-key="R"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4h-4" /></svg></button>
+            <button data-nav-mode="pan" aria-pressed="false" aria-label="Pan: drag slides the view (P)" data-tip="Pan: drag slides the view" data-key="P"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3" /></svg></button>
+            <span class="sep" aria-hidden="true"></span>
+            <button data-zoom="in" aria-label="Zoom in (+)" data-tip="Zoom in · hold to keep going" data-key="+"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></button>
+            <button data-zoom="out" aria-label="Zoom out (−)" data-tip="Zoom out · hold to keep going" data-key="−"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /></svg></button>
+            <span class="sep" aria-hidden="true"></span>
+            <button data-reset aria-label="Back to the starting view (H)" data-tip="Back to the starting view" data-key="H"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7M6 10v10h12V10" /></svg></button>
+          </div>
+          <p class="hint" data-hint>Drag to turn · Scroll or pinch to zoom · Right-drag to pan</p>
         </div>
 
         <aside class="panel">
@@ -214,6 +222,16 @@ const repoFolder = `https://github.com/blueplanet-ai/blueprint-museum/tree/main/
   .stage-tools { position: absolute; right: 12px; top: 12px; display: flex; gap: 8px; }
   .stage-tools button { width: 44px; height: 44px; border-radius: 10px; border: 1px solid var(--line-2); background: rgba(13,15,20,.8); color: #fff; cursor: pointer; display: grid; place-items: center; }
   .stage-tools svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .nav-rail { position: absolute; right: 12px; top: 68px; display: flex; flex-direction: column; gap: 6px; padding: 6px; border-radius: 14px; background: rgba(13,15,20,.55); border: 1px solid var(--line); }
+  .nav-rail button { position: relative; width: 44px; height: 44px; border-radius: 10px; border: 1px solid var(--line-2); background: rgba(13,15,20,.85); color: #fff; cursor: pointer; display: grid; place-items: center; padding: 0; touch-action: none; -webkit-user-select: none; user-select: none; }
+  .nav-rail button:hover { border-color: #6a6f7d; }
+  .nav-rail button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #16100c; }
+  .nav-rail svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .nav-rail .sep { height: 1px; background: var(--line-2); margin: 1px 6px; }
+  .nav-rail button::after { content: attr(data-tip) "  " attr(data-key); position: absolute; right: calc(100% + 12px); top: 50%; translate: 0 -50%; white-space: pre; background: #fff; color: #0d0f14; font: 500 12px var(--sans); padding: 6px 9px; border-radius: 7px; pointer-events: none; opacity: 0; transition: opacity .12s; }
+  .nav-rail button:hover::after, .nav-rail button:focus-visible::after { opacity: 1; }
+  @media (hover: none) { .nav-rail button::after { display: none; } }
+  .stage :global(canvas.gl:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; }
   .hint { position: absolute; left: 14px; bottom: 10px; margin: 0; font-size: 12px; color: #d6d2c8; text-shadow: 0 1px 3px #000; pointer-events: none; }
 
   .panel { flex: 1 1 300px; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 20px; max-height: clamp(380px, 62vh, 640px); overflow-y: auto; }
