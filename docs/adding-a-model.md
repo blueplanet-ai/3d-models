@@ -36,7 +36,7 @@ The viewer finds objects by the start of their names, so name objects by part:
 | `Env_` | Scenery (terrain, ground), usually hidden in Inside | `Env_Marin_Headlands_North` |
 | `Prop_` | Construction props, shown only in Timeline | `Prop_Creeper_Crane_South` |
 
-In `exhibit.md`, each part lists its prefixes (`match: [Cable_Main, Cable_Bands]`) and each hotspot names one object. A model only gets an Inside view if it has real interiors: model the crew cabin, the fuel tanks, the chambers.
+In `exhibit.md`, each part lists its prefixes (`match: [Cable_Main, Cable_Bands]`) and each hotspot names one object. The numbered marker sits at the center of that object's bounding box; if that point is off the part or crowds another marker, add an empty in Blender and name it in the hotspot's `marker` field. A model only gets an Inside view if it has real interiors: model the crew cabin, the fuel tanks, the chambers.
 
 ## File sizes
 

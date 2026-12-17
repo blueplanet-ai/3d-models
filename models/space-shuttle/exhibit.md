@@ -61,27 +61,34 @@ parts:
 hotspots:
   - label: Cockpit windows
     object: Window_Cockpit
+    marker: Marker_Cockpit
     text: Six forward windows, two overhead windows and two aft windows. The aft ones let the crew watch the payload bay while working the robot arm.
   - label: Payload bay doors
     object: Doors_Starboard
     text: The doors had to open within hours of reaching orbit, because their radiators were the orbiter's main way to shed heat.
   - label: Main engines
     object: SSME_1_Center
+    marker: Marker_Main_Engines
     text: Each main engine made about 394,000 lb of thrust at sea level. The engines were inspected and reused after each flight.
   - label: OMS pod
-    object: OMS_Pod_Left
+    object: OMS_Pod_Right
+    marker: Marker_OMS_Pod
     text: Each pod held one orbital maneuvering engine and a cluster of steering thrusters, with their own propellant tanks.
   - label: Wing leading edge
-    object: Wing_Left
+    object: Wing_Right
+    marker: Marker_Wing_Leading_Edge
     text: The wing edges reached nearly 3,000 °F during reentry and were protected by gray reinforced carbon-carbon panels.
   - label: Nose thrusters
     object: RCS_Forward
+    marker: Marker_Nose_Thrusters
     text: Small thrusters around the nose turned the orbiter in space, where its wings and tail could do nothing.
   - label: Main landing gear
     object: Gear_Main_Right
+    marker: Marker_Main_Gear
     text: The orbiter landed as a glider at about 215 mph. It had no engine power for a second try.
   - label: Body flap
     object: BodyFlap
+    marker: Marker_Body_Flap
     text: The flap under the engines trimmed the nose angle during reentry and shielded the engines from heat.
 facts:
   - The orbiter landed with no engine power. Every landing was a glide, on a descent about seven times steeper than an airliner's.

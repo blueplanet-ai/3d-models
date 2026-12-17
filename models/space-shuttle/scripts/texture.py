@@ -205,7 +205,17 @@ def surface_nodes(mat, spec):
     # weathering: black tiles fade to a warm grey, white blankets pick up a grey-tan film
     worn = lin((62, 60, 56)) if spec is SURFACES["Tile_Black"] else lin((176, 170, 156))
     col = N.mix(N.math('MULTIPLY', wear, spec["wear"]), col, worn)
-    col = N.mix(mask, col, lin(spec["groove"]))
+    if spec is SURFACES["Tile_White"]:
+        # Black tiles over the elevon cove: a 0.4 m band along the wing's upper surface, just
+        # ahead of the hinge line (drawn here, so its edge is straight rather than following faces).
+        up = N.math('GREATER_THAN', sep_n.outputs[2], 0.3)
+        band = N.math('MULTIPLY', N.math('GREATER_THAN', d, -0.42), N.math('LESS_THAN', d, 0.0))
+        cove = N.math('MULTIPLY', N.math('MULTIPLY', is_wing, in_span), N.math('MULTIPLY', band, up))
+        col = N.mix(cove, col, lin((22, 22, 24)))
+        col = N.mix(N.math('MULTIPLY', mask, N.math('SUBTRACT', 1.0, cove)), col, lin(spec["groove"]))
+        col = N.mix(N.math('MULTIPLY', mask, cove), col, lin((52, 52, 54)))
+    else:
+        col = N.mix(mask, col, lin(spec["groove"]))
     col = N.mix(N.math('MINIMUM', panel, 1.0), col, lin((14, 14, 15)))
     N.link(col, bsdf.inputs['Base Color'])
 

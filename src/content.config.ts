@@ -61,7 +61,7 @@ const models = defineCollection({
       )
       .default([]),
     hotspots: z
-      .array(z.object({ label: z.string(), text: z.string(), object: z.string() }))
+      .array(z.object({ label: z.string(), text: z.string(), object: z.string(), marker: z.string().optional() }))
       .default([]),
     sources: z.array(z.object({ title: z.string(), url: z.string().url() })).default([]),
     downloads: z.boolean().default(true),

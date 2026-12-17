@@ -24,7 +24,9 @@ export interface ViewerConfig {
   insideHide: string[];
   section?: { axis?: 'x' | 'y' | 'z'; start?: number; camera?: { position: Vec3; target: Vec3 } };
   parts: { name: string; note?: string; match: string[]; closeup?: Closeup }[];
-  hotspots: { label: string; text: string; object: string }[];
+  // marker: an optional point (an empty in Blender) to pin the numbered marker on, instead of
+  // the center of the object's bounding box
+  hotspots: { label: string; text: string; object: string; marker?: string }[];
 }
 type Mode = 'explore' | 'inside' | 'timeline';
 
@@ -224,20 +226,41 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
   controls.maxDistance = boxOf(meshes).getBoundingSphere(new THREE.Sphere()).radius * 4;
 
   // --- Labels (hotspots, part names) ---
-  type Label = { el: HTMLElement; at: () => THREE.Vector3 | null };
+  // own: the meshes a label belongs to. If set, the label hides while other parts of the model
+  // stand between it and the camera, so markers on the far side don't pile onto the near ones.
+  type Label = { el: HTMLElement; at: () => THREE.Vector3 | null; own?: Set<THREE.Object3D>; hidden?: boolean };
   let labels: Label[] = [];
   const projected = new THREE.Vector3();
+  const ray = new THREE.Raycaster();
+  const toLabel = new THREE.Vector3();
+  let lastOcclusionCheck = -Infinity;
   function setLabels(next: Label[]) {
     labels = next;
     labelLayer.replaceChildren(...next.map(l => l.el));
+    lastOcclusionCheck = -Infinity;
+  }
+  const shown = (o: THREE.Object3D) => {
+    for (let p: THREE.Object3D | null = o; p; p = p.parent) if (!p.visible) return false;
+    return true;
+  };
+  function occluded(p: THREE.Vector3, own: Set<THREE.Object3D>) {
+    const d = toLabel.subVectors(p, camera.position).length();
+    ray.set(camera.position, toLabel.divideScalar(d));
+    ray.far = d - 0.75; // a pinned marker sits on or just inside its part's skin
+    return meshes.some(m => !own.has(m) && shown(m) && ray.intersectObject(m, false).length > 0);
   }
   function updateLabels() {
     const { width, height } = stage.getBoundingClientRect();
-    for (const { el, at } of labels) {
+    const now = performance.now();
+    const checkOcclusion = now - lastOcclusionCheck > 150; // a few times a second is enough
+    if (checkOcclusion) lastOcclusionCheck = now;
+    for (const label of labels) {
+      const { el, at } = label;
       const p = at();
       if (!p) { el.style.display = 'none'; continue; }
+      if (label.own && checkOcclusion) label.hidden = occluded(p, label.own);
       projected.copy(p).project(camera);
-      const show = projected.z < 1 && Math.abs(projected.x) < 1.05 && Math.abs(projected.y) < 1.05;
+      const show = !label.hidden && projected.z < 1 && Math.abs(projected.x) < 1.05 && Math.abs(projected.y) < 1.05;
       el.style.display = show ? '' : 'none';
       if (show) el.style.transform = `translate(${(projected.x * 0.5 + 0.5) * width}px, ${(-projected.y * 0.5 + 0.5) * height}px)`;
     }
@@ -278,8 +301,15 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
       el.textContent = String(i + 1);
       el.setAttribute('aria-label', h.label);
       el.addEventListener('click', () => selectHotspot(i));
-      const center = boxOf([obj]).getCenter(new THREE.Vector3());
-      return [{ el, at: () => center }];
+      const pin = h.marker ? gltf.scene.getObjectByName(h.marker) : undefined;
+      if (pin) pin.updateWorldMatrix(true, false);
+      if (!pin) return [{ el, at: () => boxOf([obj]).getCenter(new THREE.Vector3()) }];
+      // A pinned marker sits on the part's surface, so it can hide while the model is in front of
+      // it. (A box center can sit inside a neighbouring part, so those markers always show.)
+      const center = pin.getWorldPosition(new THREE.Vector3());
+      const own = new Set<THREE.Object3D>();
+      obj.traverse(o => own.add(o));
+      return [{ el, at: () => center, own }];
     }));
   }
 
