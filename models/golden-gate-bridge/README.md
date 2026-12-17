@@ -39,17 +39,23 @@ A 1:10 scale (`1 BU = 10 m`, Z-up) Blender replica of the Golden Gate Bridge set
 | :--- | :--- |
 | [`golden_gate_bridge.blend`](./golden_gate_bridge.blend) | The model, materials, lights, and animation |
 | [`timeline.json`](./timeline.json) | Phases, pacing, visibility schedule, camera moves, and the web page's text. Read by both Blender and the web page |
+| [`scripts/upgrade_realism.py`](./scripts/upgrade_realism.py) | Paints the textures, unwraps the UVs, sets up the painted-steel, concrete and asphalt materials, carves and bakes the terrain, and adds the render-only haze. Already applied to the `.blend`; it does nothing if run again |
+| [`textures/`](./textures/) | Tileable paint, concrete and asphalt textures (colour, roughness, normal) and the baked terrain, all made by `upgrade_realism.py` |
 | [`scripts/setup_animation.py`](./scripts/setup_animation.py) | Rebuilds the animation in the `.blend` from `timeline.json`. Safe to rerun |
 | [`scripts/render.py`](./scripts/render.py) | Renders one still per phase, or the full video |
 | [`scripts/export_web.py`](./scripts/export_web.py) | Exports the model and machinery motion to `web/bridge.glb` |
 | [`exhibit.md`](./exhibit.md) | The exhibit page: specs, parts for the Inside view, hotspots, facts and story |
 
-Axes: +X is north (Marin), +Y is west (the ocean side), Z is up.
+Axes: +X is north (Marin), +Y is west (the ocean side), Z is up. `Render_Haze` is a thin volume of golden haze used only in renders; it is not exported to the web.
+
+## Materials
+
+The steel is painted, so it is not metallic: International Orange with plate seams, rivet rows, grime under each splice and rust-brown runs, and roughness that changes across the surface. The piers, pylons and anchorages are board-formed concrete with lift lines and water stains, and the roadway is asphalt. The textures are tileable and projected at a fixed world size (16 m per repeat for the paint), so seams on the towers run level and are the same size everywhere. The hills are baked from a procedural land cover: late-spring grass, coastal scrub and cypress, red chert cliffs on the Marin side and grey serpentine on the Presidio side.
 
 ## Usage
 
 ### Preview in Blender
-Open `golden_gate_bridge.blend` in Blender 5.2+ (EEVEE) and press **Spacebar** in Camera View (`Cam_Timeline_Animated`) to play the 24-second sequence. Timeline markers jump to each milestone.
+Open `golden_gate_bridge.blend` in Blender 5.2+ and press **Spacebar** in Camera View (`Cam_Timeline_Animated`) to play the 24-second sequence. Timeline markers jump to each milestone.
 
 ### Change the pacing, schedule, or camera
 Edit `timeline.json`:
@@ -62,7 +68,7 @@ Then rebuild from `models/golden-gate-bridge/`, in this order. On macOS, `blende
 
 ```sh
 blender -b golden_gate_bridge.blend --python-exit-code 1 -P scripts/setup_animation.py -- --save
-blender -b golden_gate_bridge.blend --python-exit-code 1 -P scripts/render.py
+blender -b golden_gate_bridge.blend --python-exit-code 1 -P scripts/render.py            # Cycles; add -- --scale 50 --samples 16 for a quick look
 blender -b golden_gate_bridge.blend --python-exit-code 1 -P scripts/export_web.py
 ```
 

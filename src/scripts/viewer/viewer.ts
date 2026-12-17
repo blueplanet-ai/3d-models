@@ -92,7 +92,11 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
   new ResizeObserver(resize).observe(stage);
   resize();
 
-  let env: { update?: (camera: THREE.Camera) => void } = {};
+  let env: {
+    update?: (camera: THREE.Camera, dt?: number) => void;
+    prepareModel?: (model: THREE.Object3D) => void;
+    setShadows?: (on: boolean) => void;
+  } = {};
   let studioKey: THREE.DirectionalLight | null = null;
   if (config.environment === 'bay') {
     env = addBayEnvironment(scene, renderer);
@@ -123,6 +127,7 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
     if (e.total) status.textContent = `Loading the model… ${Math.round((e.loaded / e.total) * 100)}%`;
   });
   scene.add(gltf.scene);
+  env.prepareModel?.(gltf.scene);
 
   // The name Blender gave an object. The loader also names the extra nodes that compression adds
   // (after their mesh, which can be shared between objects), so read names from the file itself.
@@ -435,6 +440,7 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
     if (mode === 'timeline' && next !== 'timeline') timeline?.stop();
     if (mode === 'inside' && next !== 'inside') leaveInside();
     mode = next;
+    env.setShadows?.(next !== 'inside');
     tabs.forEach(t => t.setAttribute('aria-selected', String(t.dataset.mode === next)));
     panels.forEach(p => { p.hidden = p.dataset.panel !== next; });
     if (next === 'explore') enterExplore();
@@ -565,7 +571,7 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
       if (move.t === 1) move = null;
     }
     controls.update();
-    env.update?.(camera);
+    env.update?.(camera, dt);
     if (studioKey) {
       studioKey.castShadow = mode !== 'inside'; // the see-through X-ray parts shouldn't cast shadows
       studioKey.target.position.copy(controls.target);
