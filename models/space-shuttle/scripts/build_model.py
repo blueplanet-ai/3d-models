@@ -132,7 +132,7 @@ def make_materials():
     material("Tile_White", srgb(226, 224, 216), 0.8)  # LRSI and FRSI blankets on the upper surfaces
     material("Tile_Black", srgb(20, 20, 22), 0.85)  # HRSI tiles on the belly and leading areas
     material("RCC_Gray", srgb(72, 72, 74), 0.6)  # reinforced carbon-carbon nose cap and wing edges
-    material("Window", srgb(12, 16, 22), 0.12, 0.1)
+    material("Window", srgb(12, 16, 22), 0.08, 0.0, alpha=0.3)  # tinted glass over the scanned window
     material("Bay_Liner", srgb(176, 178, 180), 0.75)
     material("Radiator", srgb(214, 220, 228), 0.3, 0.35)
     material("Nozzle", srgb(150, 142, 132), 0.38, 0.8)
@@ -350,6 +350,12 @@ def add_panel_attribute(obj, fn):
         a.vector = fn(v.co + obj.location)
 
 
+# Roof exponent along the crew cabin: below 2 the roof narrows toward the top, as the windshield
+# panes slope in (fitted to the Smithsonian's 3D scan of Discovery; 2 is the round door arc).
+roof_shape = pchip([(0.0, 2.0), (4.0, 2.0), (5.0, 1.8), (5.5, 1.65), (6.0, 1.45), (6.5, 1.5), (7.0, 1.6),
+                    (7.5, 1.75), (8.0, 2.0), (40.0, 2.0)])
+
+
 def fuselage_profile(x, q=14, upper_only=False, lower_only=False, inset=0.0):
     """Cross-section at station x as (y, z) points, from the top centerline around the port side,
     under the belly and up the starboard side. The roof is an ellipse (the payload bay doors
@@ -359,7 +365,7 @@ def fuselage_profile(x, q=14, upper_only=False, lower_only=False, inset=0.0):
     zb = bottom_z(x) + inset
     zs = min(max(shoulder_z(x), zb + 0.01), zt - 0.01)
     n_low = 2.3 + min(x, 4.0) / 4.0 * 2.7  # rounder near the nose, boxier along the bay
-    n_up = 2.0 if x > 7.5 else 2.0 + 0.35 * max(0.0, 1 - abs(x - 6.2) / 1.6)
+    n_up = roof_shape(x)
     upper = []
     for k in range(q + 1):
         t = math.pi / 2 * (1 - k / q)  # from the top (pi/2) down to the shoulder (0)
@@ -726,7 +732,7 @@ def hull_bvh():
     return BVHTree.FromPolygons(verts, polys)
 
 
-def project_window(bvh, outline, direction, lift=0.025):
+def project_window(bvh, outline, direction, lift=0.012):
     """Project a window outline (drawing coords, given from outside) onto the hull along direction."""
     d = Vector((-direction[0], direction[1], direction[2])).normalized()
     pts = []
@@ -749,17 +755,21 @@ def build_windows(root):
             c = sum(pts, Vector()) / len(pts)
             idx = list(range(len(pts)))
             parts.append((pts + [c], [(i, (i + 1) % len(pts), len(pts)) for i in idx]))
-    # Six forward windshield panes, seen from the front (x is a start point well ahead of the nose).
+    # Window outlines measured on the Smithsonian's 3D scan of Discovery (each pane's glass,
+    # inside its frame): six forward panes, two overhead and the hatch window.
     for sgn in (1, -1):
-        add([(-2, sgn * 0.12, 7.58), (-2, sgn * 0.92, 7.58), (-2, sgn * 0.98, 8.22), (-2, sgn * 0.14, 8.28)], (1, 0, -0.15))
-        add([(-2, sgn * 1.1, 7.52), (-2, sgn * 1.72, 7.5), (-2, sgn * 1.85, 8.05), (-2, sgn * 1.14, 8.17)], (1, 0, -0.15))
-        add([(5.55, sgn * 6, 7.55), (6.25, sgn * 6, 7.6), (6.55, sgn * 6, 8.2), (6.05, sgn * 6, 8.25), (5.65, sgn * 6, 7.95)],
-            (0, -sgn, 0))
+        # center pair, seen from the front
+        add([(-2, sgn * 0.40, 7.57), (-2, sgn * 0.90, 7.57), (-2, sgn * 0.88, 8.07), (-2, sgn * 0.42, 8.09)], (1, 0, 0))
+        # next pair, angled back: seen from above
+        add([(6.32, sgn * 1.72, 12), (5.94, sgn * 1.10, 12), (5.69, sgn * 1.12, 12), (6.07, sgn * 1.76, 12)], (0, 0, -1))
+        # outer pair, on the cabin's sides
+        add([(6.84, sgn * 6, 7.37), (6.42, sgn * 6, 7.36), (6.47, sgn * 6, 7.99), (6.85, sgn * 6, 8.0)], (0, -sgn, 0))
         # overhead windows
-        add([(6.75, sgn * 0.25, 12), (7.5, sgn * 0.25, 12), (7.5, sgn * 0.85, 12), (6.75, sgn * 0.85, 12)], (0, 0, -1))
+        add([(7.89, sgn * 0.17, 12), (8.36, sgn * 0.17, 12), (8.36, sgn * 0.63, 12), (7.89, sgn * 0.63, 12)], (0, 0, -1))
     # side hatch window (port)
     hatch = [(6.6 + 0.25 * math.cos(a), 6, 5.25 + 0.25 * math.sin(a)) for a in [2 * math.pi * k / 12 for k in range(12)]]
     add(hatch, (0, -1, 0))
+    print("windows:", len(parts))
     v, f, mi = combine(parts)
     new_object("Window_Cockpit", v, f, ["Window"], parent=root, smooth_angle=10)
 
@@ -790,7 +800,7 @@ def build_markers(root):
     t = lerp_table(S.WING_THICKNESS, y)
     z = bottom_z(x) + (y - 2.65) * math.tan(math.radians(S.WING_DIHEDRAL_DEG)) + 0.12 * t + 0.35 * t
     points = {
-        "Marker_Cockpit": (5.4, 0.55, 7.95),  # on the windshield
+        "Marker_Cockpit": (5.6, 0.65, 7.84),  # on the windshield
         "Marker_Wing_Leading_Edge": (x, -y, z),
         "Marker_Nose_Thrusters": (1.75, -1.45, 5.35),  # the starboard thruster ports
         "Marker_OMS_Pod": (28.2, -3.35, 8.95),  # forward on the starboard pod, clear of the engines

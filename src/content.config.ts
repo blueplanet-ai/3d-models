@@ -40,6 +40,7 @@ const models = defineCollection({
     view: view.optional(), // starting camera
     hide: z.array(z.string()).default([]), // object-name prefixes hidden outside Timeline mode
     insideHide: z.array(z.string()).default([]), // also hidden in Inside mode
+    ground: z.array(z.string()).default([]), // object-name prefixes the "ground" button can hide, to see underneath
     specs: z.array(z.object({ label: z.string(), value: z.string() })).default([]),
     facts: z.array(z.string()).default([]),
     parts: z

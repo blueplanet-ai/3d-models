@@ -1,0 +1,280 @@
+"""
+Transfer the real orbiter's surface from the Smithsonian's 3D scan of Discovery onto this model.
+Runs after texture.py:
+
+    python scripts/scan_bake.py                 (with the `bpy` module), or
+    blender -b space_shuttle.blend --python-exit-code 1 -P scripts/scan_bake.py [-- Part ...]
+
+The scan ("Orbiter Space Shuttle OV-103 Discovery", Smithsonian Institution, CC0 public domain,
+https://sketchfab.com/3d-models/orbiter-space-shuttle-ov-103-discovery-5f7176a2ae284d6b99fc970c9d265c04)
+is not stored in the repository: download its glTF binary to scan/discovery_scan.glb first.
+
+Our model and the scan have the same shape to within a few centimetres, so the scan is lined up
+nose-to-tail with the orbiter and Cycles bakes its photo color onto each part's existing UV map
+("selected to active"). Where the scan has no surface nearby (inside the payload bay, the wheel
+wells, the hidden faces of moving parts), rays miss and the procedural texture from texture.py
+stays. NASA insignia are painted out (PAINT_OUT below): the site does not show them.
+"""
+
+import math
+import os
+import sys
+
+import bpy
+from mathutils import Matrix, Vector
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import texture  # noqa: E402  (UV unwrapping and the baked-material setup)
+
+MODEL_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+BLEND = os.path.join(MODEL_DIR, "space_shuttle.blend")
+TEX_DIR = os.path.join(MODEL_DIR, "textures")
+SCAN = os.path.join(MODEL_DIR, "scan", "discovery_scan.glb")
+BAKE_FRAME = 720  # doors shut, gear down: the pose the scan was taken in
+
+# part -> color map size
+TARGETS = {
+    "Fuselage_Forward": 2048, "Fuselage_Mid": 2048, "Fuselage_Aft": 2048,
+    "Doors_Port": 2048, "Doors_Starboard": 2048,
+    "Wing_Left": 2048, "Wing_Right": 2048, "Tail_Fin": 2048,
+    "OMS_Pod_Left": 1024, "OMS_Pod_Right": 1024, "BodyFlap": 1024,
+    "RCS_Aft_Left": 512, "RCS_Aft_Right": 512, "RCS_Forward": 512,
+    "Gear_Door_Main_Left": 256, "Gear_Door_Main_Right": 256,
+    "Gear_Door_Nose_Left": 128, "Gear_Door_Nose_Right": 128,
+    # parts texture.py leaves plain: they get a UV map and a skin here
+    "SSME_1_Center": 1024, "SSME_2_Left": 1024, "SSME_3_Right": 1024,
+    "OMS_Engine_Left": 512, "OMS_Engine_Right": 512,
+}
+PLAIN = {"SSME_": (168, 166, 162), "OMS_Engine": (150, 146, 140)}  # fallback color where the scan can't reach
+# NASA insignia ("meatball") on the scan, as spheres (center, radius) in this model's coordinates.
+# The site shows no NASA insignia, so their colored pixels are painted over from the blanket
+# around them. The flag, "United States" and "Discovery" stay.
+PAINT_OUT = [((-8.37, 5.65, 4.06), 1.2),    # port wing, upper surface
+             ((-8.80, 2.70, 5.40), 0.48),   # aft fuselage, port side
+             ((-8.87, -2.72, 5.44), 0.48)]  # aft fuselage, starboard side
+EXTRUSION = 0.30   # rays start this far outside our surface...
+MAX_RAY = 0.60     # ...and look this far for the scan's
+
+
+def orbiter_points(dg):
+    pts = []
+    for o in bpy.data.collections["Orbiter"].all_objects:
+        if o.type != 'MESH' or o.name.startswith(("Prop_", "Booster", "Tank", "Plume")) or not o.visible_get():
+            continue
+        e = o.evaluated_get(dg)
+        m = e.to_mesh()
+        pts += [e.matrix_world @ v.co for v in m.vertices]
+        e.to_mesh_clear()
+    return pts
+
+
+def import_scan():
+    """Import the scan, drop its ground plane and line it up with our orbiter, nose and tail tip."""
+    dg = bpy.context.evaluated_depsgraph_get()
+    P = orbiter_points(dg)
+    nose, tail = max(P, key=lambda p: p.x), max(P, key=lambda p: p.z)
+    before = set(bpy.data.objects.keys())
+    bpy.ops.import_scene.gltf(filepath=SCAN)
+    new = [o for o in bpy.data.objects if o.name not in before]
+    for o in new:
+        if o.type == 'MESH' and len(o.data.polygons) < 10:  # the ground plane
+            bpy.data.objects.remove(o)
+    new = [o for o in bpy.data.objects if o.name not in before]
+    roots = [o for o in new if o.parent is None]
+    for r in roots:  # the scan's nose points along -y
+        r.matrix_world = Matrix.Rotation(math.radians(90), 4, 'Z') @ r.matrix_world
+    bpy.context.view_layer.update()
+    dg = bpy.context.evaluated_depsgraph_get()
+    scan = [o for o in new if o.type == 'MESH']
+    S = []
+    for o in scan:
+        e = o.evaluated_get(dg)
+        S += [e.matrix_world @ v.co for v in e.data.vertices]
+    sn, st = max(S, key=lambda p: p.x), max(S, key=lambda p: p.z)
+    a_scan = math.atan2((sn - st).z, (sn - st).x)
+    a_mine = math.atan2((nose - tail).z, (nose - tail).x)
+    R = Matrix.Rotation(a_scan - a_mine, 4, 'Y')
+    if abs(math.atan2(((R @ sn) - (R @ st)).z, ((R @ sn) - (R @ st)).x) - a_mine) > 1e-3:
+        R = Matrix.Rotation(a_mine - a_scan, 4, 'Y')
+    mid_s, mid_m = (R @ sn + R @ st) / 2, (nose + tail) / 2
+    T = Matrix.Translation(Vector((mid_m.x - mid_s.x, mid_m.y - mid_s.y, mid_m.z - mid_s.z)))
+    for r in roots:
+        r.matrix_world = T @ R @ r.matrix_world
+    print("scan length %.2f m, ours %.2f m" % ((sn - st).length, (nose - tail).length))
+    # bake plain photo color: no metal, so the diffuse pass is the full base color
+    for o in scan:
+        for slot in o.material_slots:
+            bsdf = next(n for n in slot.material.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
+            for l in list(bsdf.inputs['Metallic'].links):
+                slot.material.node_tree.links.remove(l)
+            bsdf.inputs['Metallic'].default_value = 0.0
+    return scan
+
+
+def inpaint(px, known):
+    """Fill the pixels that aren't known from the ones around them (pull-push: average known
+    pixels into ever coarser levels, then fill each gap from the finest level that covers it)."""
+    import numpy as np
+    w = known.astype(np.float32)
+    levels = [(px * w[..., None], w)]
+    while levels[-1][1].shape[0] > 1:
+        v, w = levels[-1]
+        h = v.shape[0] // 2
+        v = v.reshape(h, 2, h, 2, -1).sum((1, 3))
+        w = w.reshape(h, 2, h, 2).sum((1, 3))
+        levels.append((v, w))
+    fill = levels[-1][0] / np.maximum(levels[-1][1], 1e-6)[..., None]
+    for v, w in reversed(levels[:-1]):
+        fill = fill.repeat(2, 0).repeat(2, 1)
+        own = v / np.maximum(w, 1e-6)[..., None]
+        fill = np.where((w > 0)[..., None], own, fill)
+    return np.where(known[..., None], px, fill)
+
+
+def image_array(img):
+    import numpy as np
+    a = np.empty(img.size[0] * img.size[1] * 4, np.float32)
+    img.pixels.foreach_get(a)
+    return a.reshape(img.size[1], img.size[0], 4)
+
+
+def insignia(obj, P, c):
+    """Mask of the pixels of obj's new color map that belong to a NASA insignia (P: each pixel's
+    position on obj)."""
+    import numpy as np
+    mask = np.zeros(c.shape[:2], bool)
+    spots = [(p, r) for p, r in PAINT_OUT if (np.linalg.norm(P - np.array(p), axis=-1) < r).any()]
+    if not spots:
+        return mask
+    srgb = np.clip(c[..., :3], 0, 1) ** (1 / 2.2)
+    r, g, b = srgb[..., 0], srgb[..., 1], srgb[..., 2]
+    colored = ((b > 0.3) & (b > r + 0.12) & (b > g + 0.06)) | ((r > 0.4) & (r > g + 0.2) & (r > b + 0.15))
+    for p, rad in spots:
+        mask |= colored & (np.linalg.norm(P - np.array(p), axis=-1) < rad)
+    for _ in range(4):  # take in the soft edges too
+        grown = mask.copy()
+        for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            grown |= np.roll(np.roll(mask, dy, 0), dx, 1)
+        mask = grown
+    print("  painted out %d insignia pixels" % mask.sum())
+    return mask
+
+
+def give_skin(obj, size):
+    """UV-unwrap a part that has no baked texture yet and give it a plain one to bake into."""
+    import numpy as np
+    rgb = next(c for p, c in PLAIN.items() if obj.name.startswith(p))
+    texture.smart_uv(obj)
+    color = bpy.data.images.new(f"{obj.name}_color", size, size)
+    color.pixels.foreach_set(np.tile(np.array(texture.lin(rgb), np.float32), size * size))
+    relief = bpy.data.images.new(f"{obj.name}_normal", size, size)
+    relief.colorspace_settings.name = 'Non-Color'
+    relief.pixels.foreach_set(np.tile(np.array((0.5, 0.5, 1.0, 1.0), np.float32), size * size))
+    mat = texture.baked_material(obj, color, relief, 0.5)
+    obj.data.materials.clear()
+    obj.data.materials.append(mat)
+    obj.data.polygons.foreach_set("material_index", [0] * len(obj.data.polygons))
+
+
+def resized(a, size):
+    """Scale a square pixel array to size x size (sizes are powers of two)."""
+    n = a.shape[0]
+    if n < size:
+        return a.repeat(size // n, 0).repeat(size // n, 1)
+    if n > size:
+        k = n // size
+        return a.reshape(size, k, size, k, -1).mean((1, 3))
+    return a
+
+
+def bake_part(obj, scan, size):
+    """Bake the scan's color and surface relief onto obj; return (color, relief) images."""
+    import numpy as np
+    if obj.name.startswith(tuple(PLAIN)):
+        give_skin(obj, size)
+    mat = obj.material_slots[0].material
+    tree = mat.node_tree
+    tex = {n.image.name.rsplit("_", 1)[1]: n for n in tree.nodes
+           if n.type == 'TEX_IMAGE' and n.image and n.image.name.rsplit("_", 1)[-1] in ("color", "normal")}
+    pc, pn = (resized(image_array(tex[k].image), size) for k in ("color", "normal"))
+    color = bpy.data.images.new(f"{obj.name}_color_scan", size, size)
+    relief = bpy.data.images.new(f"{obj.name}_normal_scan", size, size)
+    relief.colorspace_settings.name = 'Non-Color'
+    zero = np.zeros(size * size * 4, np.float32)
+    color.pixels.foreach_set(zero)
+    relief.pixels.foreach_set(zero)  # pixels left at 0 are rays that found no scan surface
+    node = tree.nodes.new('ShaderNodeTexImage')
+    tree.nodes.active = node
+    shells = [m for m in obj.modifiers if m.type == 'SOLIDIFY']
+    for m in shells:
+        m.show_render = m.show_viewport = False
+    bpy.ops.object.select_all(action='DESELECT')
+    for s in scan:
+        s.select_set(True)
+    obj.select_set(True)
+    bpy.context.view_layer.objects.active = obj
+    own = bpy.data.images.new(f"{obj.name}_position", size, size, float_buffer=True)
+    for img, kind in ((color, 'DIFFUSE'), (relief, 'NORMAL')):
+        node.image = img
+        kw = dict(pass_filter={'COLOR'}) if kind == 'DIFFUSE' else dict(normal_space='TANGENT')
+        bpy.ops.object.bake(type=kind, use_selected_to_active=True, cage_extrusion=EXTRUSION,
+                            max_ray_distance=MAX_RAY, margin=0, use_clear=False, **kw)
+    bpy.ops.object.select_all(action='DESELECT')
+    obj.select_set(True)
+    node.image = own
+    bpy.ops.object.bake(type='POSITION', margin=0, use_clear=True)  # where each pixel is on our part
+    for m in shells:
+        m.show_render = m.show_viewport = True
+    tree.nodes.remove(node)
+
+    c, n = image_array(color), image_array(relief)
+    P = image_array(own)[..., :3]
+    bpy.data.images.remove(own)
+    hit = n[..., 3] > 0.5
+    logo = insignia(obj, P, c)
+    # A ray that went through a gap in the scan lands on its inside: the surface it finds faces
+    # away from ours. Those pixels are filled in from the photo around them.
+    inside = hit & (n[..., 2] < 0.62)
+    good = hit & ~inside & ~logo
+    c, n = inpaint(c, good), inpaint(n, good)
+    # where there is no scan nearby at all, keep the procedural texture
+    c[~hit], n[~hit] = pc[~hit], pn[~hit]
+    color.pixels.foreach_set(c.ravel())
+    relief.pixels.foreach_set(n.ravel())
+    for kind, img in (("color", color), ("normal", relief)):
+        old = tex[kind].image
+        tex[kind].image = img
+        bpy.data.images.remove(old)
+        img.name = f"{obj.name}_{kind}"
+    print("%s: %.0f%% of pixels from the scan, %.1f%% filled in" % (obj.name, 100 * hit.mean(), 100 * inside.mean()),
+          flush=True)
+    return color, relief
+
+
+def main():
+    if not bpy.data.filepath:
+        bpy.ops.wm.open_mainfile(filepath=BLEND)
+    scene = bpy.context.scene
+    scene.frame_set(BAKE_FRAME)
+    scene.render.engine = 'CYCLES'
+    scene.cycles.device = 'CPU'
+    scene.cycles.samples = 1
+    scan = import_scan()
+    parts = (sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []) or list(TARGETS)
+    out = os.environ.get("SCAN_OUT", TEX_DIR)
+    for name in parts:
+        obj = bpy.data.objects[name]
+        for img, kind in zip(bake_part(obj, scan, TARGETS[name]), ("color", "normal")):
+            path = os.path.join(out, f"{name}_{kind}.jpg")
+            img.file_format = 'JPEG'
+            img.save(filepath=path, quality=88)
+            img.filepath = path if out != TEX_DIR else f"//textures/{name}_{kind}.jpg"
+            img.source = 'FILE'
+        print("baked", name, flush=True)
+    for o in scan:
+        bpy.data.objects.remove(o)
+    bpy.ops.wm.save_as_mainfile(filepath=BLEND if out == TEX_DIR else os.path.join(out, "test.blend"))
+
+
+if __name__ == "__main__":
+    main()

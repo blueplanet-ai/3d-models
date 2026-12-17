@@ -21,3 +21,6 @@ dist/
 .astro/
 # Copied and compressed from models/ by tools/prepare-assets.mjs
 public/models/
+
+# Smithsonian 3D scan of Discovery (45 MB, CC0): download it to bake from, see models/space-shuttle/README.md
+models/space-shuttle/scan/

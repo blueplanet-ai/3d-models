@@ -17,6 +17,7 @@ view:
   target: [0, 5, 0]
 hide: [Prop_]
 insideHide: [Env_]
+ground: [Env_]
 section:
   axis: x
   start: 0.82
@@ -110,6 +111,8 @@ sources:
     url: https://www.nasa.gov/space-shuttle/
   - title: "Historic American Engineering Record TX-116-A: measured drawings of orbiter Discovery (Wikimedia Commons)"
     url: https://commons.wikimedia.org/wiki/File:Starboard_Elevation_-_Space_Transportation_System,_Orbiter_Discovery_(OV-103),_Lyndon_B._Johnson_Space_Center,_2101_NASA_Parkway,_Houston,_Harris_County,_TX_HAER_TX-116-A_(sheet_4_of_14).tif
+  - title: "Smithsonian Institution: 3D scan of orbiter Discovery, source of the model's surface (CC0)"
+    url: https://sketchfab.com/3d-models/orbiter-space-shuttle-ov-103-discovery-5f7176a2ae284d6b99fc970c9d265c04
   - title: "National Park Service: HAER documentation of NASA's Space Shuttle program"
     url: https://www.nps.gov/articles/000/haer-nasa-documentation.htm
   - title: "ESA: Space Shuttle technical facts"
