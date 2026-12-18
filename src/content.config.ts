@@ -41,6 +41,23 @@ const models = defineCollection({
     hide: z.array(z.string()).default([]), // object-name prefixes hidden outside Timeline mode
     insideHide: z.array(z.string()).default([]), // also hidden in Inside mode
     ground: z.array(z.string()).default([]), // object-name prefixes the "ground" button can hide, to see underneath
+    // Parts the visitor can move in Explore. Each replays the model's animation of the named
+    // objects to the Blender frame of the chosen state (see src/scripts/viewer/moving.ts).
+    moving: z
+      .array(
+        z
+          .object({
+            name: z.string(),
+            states: z.array(z.string()).min(2), // button labels, e.g. [Closed, Open]
+            frames: z.array(z.number()).min(2), // one Blender frame per state
+            rest: z.number().int().optional(), // the state the finished model shows (default the first)
+            objects: z.array(z.string()), // object-name prefixes
+            reveal: z.boolean().optional(), // hidden in Explore, shown away from rest (e.g. a Prop_ chute)
+            needs: z.string().optional(), // name of a part that must move out of rest first
+          })
+          .refine(m => m.states.length === m.frames.length, { message: 'moving: one frame per state' }),
+      )
+      .default([]),
     specs: z.array(z.object({ label: z.string(), value: z.string() })).default([]),
     facts: z.array(z.string()).default([]),
     parts: z

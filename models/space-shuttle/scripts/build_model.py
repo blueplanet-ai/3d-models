@@ -533,25 +533,73 @@ def thickness_shape(s, peak):
     return max(t, 0.0) / 1.0045
 
 
+ELEVON_SPANS = ((4.3, 7.75), (7.75, 11.45))  # inboard and outboard elevon, span y in meters (texture.py)
+RUDDER_Z = (9.4, 15.9)  # rudder/speed brake, height above the ground (texture.py)
+RUDDER_HINGE_S = 0.62  # the rudder is the aft 38% of the fin's chord
+
+
+def chord_stations(s_hinge, m_fwd, m_aft):
+    """Chord fractions from the leading edge to the trailing edge with one station exactly on a hinge:
+    m_fwd steps ahead of it (closer together near the leading edge), m_aft evenly behind it."""
+    fwd = [s_hinge * (1 - math.cos(0.5 * math.pi * i / m_fwd)) for i in range(m_fwd + 1)]
+    aft = [s_hinge + (1 - s_hinge) * i / m_aft for i in range(1, m_aft + 1)]
+    return fwd + aft
+
+
+def hinge(name, parent, pivot, axis, children, up=Vector((0, 0, 1))):
+    """An empty on a hinge line, its local X along `axis`, that `children` swing with. Rotating its
+    X euler turns them about the hinge; animate.py keys that for the Explore moving-part buttons."""
+    x = Vector(axis).normalized()
+    z = (Vector(up) - x * x.dot(up)).normalized()
+    y = z.cross(x)
+    empty = bpy.data.objects.new(name, None)
+    empty.empty_display_type = 'SINGLE_ARROW'
+    empty.empty_display_size = 0.5
+    bpy.data.collections["Orbiter"].objects.link(empty)
+    empty.parent = parent
+    m = Matrix((x, y, z)).transposed().to_4x4()
+    m.translation = pivot
+    empty.matrix_basis = m
+    for c in children:
+        basis = c.matrix_basis.copy()
+        c.parent = empty
+        c.matrix_parent_inverse = m.inverted()
+        c.matrix_basis = basis
+    return empty
+
+
 def build_wing(root, sign, name):
-    ys = [1.6, 2.65, 2.85, 3.05, 3.35, 3.68, 3.9, 4.15, 4.3, 4.42, 4.55, 4.72, 4.9, 5.1, 5.3, 5.6, 5.9, 6.2,
-          6.5, 7.0, 7.5, 8.0, 8.5, 9.0, 9.5, 10.0, 10.5, 10.85, 11.2, 11.4, 11.55, 11.68, 11.8, S.WING_TIP_Y]
-    m = 44
-    s_list = [0.5 * (1 - math.cos(math.pi * i / m)) for i in range(m + 1)]
-    rings = []
+    """The wing, with its two elevons as separate pieces that swing on their hinge line."""
+    ys = [1.6, 2.65, 2.85, 3.05, 3.35, 3.68, 3.9, 4.15, 4.3, 4.3, 4.42, 4.55, 4.72, 4.9, 5.1, 5.3, 5.6, 5.9, 6.2,
+          6.5, 7.0, 7.5, 7.75, 8.0, 8.5, 9.0, 9.5, 10.0, 10.5, 10.85, 11.2, 11.4, 11.45, 11.45, 11.55, 11.68, 11.8,
+          S.WING_TIP_Y]
+    m_fwd, m_aft = 36, 8
+    h = m_fwd  # index of the hinge station
+    (in0, in1), (out0, out1) = ELEVON_SPANS
+    rows = []  # (y, upper points, lower points) at each station
     for y in ys:
         yy = max(y, 2.65)
         xl, xt = wing_le_x(yy), wing_te_x(yy)
+        s_h = min(0.97, max(0.05, (elevon_hinge_x(yy) - xl) / (xt - xl)))
         upper, lower = [], []
-        for s in s_list:
+        for s in chord_stations(s_h, m_fwd, m_aft):
             x = xl + (xt - xl) * s
             zt, zb = wing_surface(y, s)
             if s == 0.0:
                 zt = zb = (zt + zb) / 2  # the leading edge itself
             upper.append(L(x, sign * y, zt))
             lower.append(L(x, sign * y, zb))
-        ring = upper + list(reversed(lower[1:-1]))
-        rings.append(ring)
+        rows.append((y, upper, lower))
+
+    # The wing: across the elevons' span its section stops at the hinge line. The rows at 4.3 and
+    # 11.45 come in pairs (full section, then cut section) so the cut faces stand straight.
+    rings = []
+    cut_from, cut_to = ys.index(in0) + 1, ys.index(out1)  # first and last cut row
+    for i, (y, upper, lower) in enumerate(rows):
+        if cut_from <= i <= cut_to:
+            upper = upper[:h + 1] + [upper[h]] * m_aft
+            lower = lower[:h + 1] + [lower[h]] * m_aft
+        rings.append(upper + list(reversed(lower[1:-1])))
     v, f = loft(rings)
 
     def rule(c, n):
@@ -572,7 +620,8 @@ def build_wing(root, sign, name):
         return 0
     # The rule runs after the face normals are made to point outward: a mirrored wing's faces are
     # wound the other way, so judging "up" from the raw winding painted one wing's top black.
-    obj = new_object(name, v, f, ["Tile_White", "Tile_Black", "RCC_Gray"], parent=root, rule=rule)
+    mats = ["Tile_White", "Tile_Black", "RCC_Gray"]
+    obj = new_object(name, v, f, mats, parent=root, rule=rule)
 
     # Panel lines for the texture: distance aft of the elevon hinge line, and the span position.
     def elevon(co):
@@ -580,23 +629,46 @@ def build_wing(root, sign, name):
         return (x - elevon_hinge_x(y), y, 1.0)
     add_panel_attribute(obj, elevon)
 
+    # The elevons: closed pieces from the hinge line back to the trailing edge.
+    side = "Left" if sign > 0 else "Right"
+    for part, (y0, y1) in zip(("Inboard", "Outboard"), ELEVON_SPANS):
+        i0 = max(i for i, y in enumerate(ys) if y == y0)
+        i1 = min(i for i, y in enumerate(ys) if y == y1)
+        sel = rows[i0:i1 + 1]
+        v, f = loft([upper[h:] + list(reversed(lower[h:-1])) for _, upper, lower in sel])
+        piece = new_object(f"{name}_Elevon_{part}", v, f, mats, parent=root, rule=rule)
+        add_panel_attribute(piece, elevon)
+        a = (sel[0][1][h] + sel[0][2][h]) / 2
+        b = (sel[-1][1][h] + sel[-1][2][h]) / 2
+        # local X points toward +Y (port) on both wings, so a positive angle raises the trailing edge
+        hinge(f"Elevon_Hinge_{side}_{part}", root, a, (b - a) * sign, [piece])
+
 
 def build_tail(root):
-    zs = [S.TAIL_ROOT_Z + (S.TAIL_TIP_Z - S.TAIL_ROOT_Z) * i / 24 for i in range(25)]
-    m = 32
-    s_list = [0.5 * (1 - math.cos(math.pi * i / m)) for i in range(m + 1)]
-    rings = []
+    """The fin, with the rudder/speed brake as two halves that swing on its hinge line."""
+    z0, z1 = RUDDER_Z
+    zs = sorted([S.TAIL_ROOT_Z + (S.TAIL_TIP_Z - S.TAIL_ROOT_Z) * i / 24 for i in range(25)] + [z0, z0, z1, z1])
+    m_fwd, m_aft = 26, 8
+    h = m_fwd
+    rows = []
     for z in zs:
         xl, xt = lerp_table(S.TAIL_LE, z), lerp_table(S.TAIL_TE, z)
         t = lerp_table(S.TAIL_THICKNESS, z)
         side_p, side_s = [], []
-        for s in s_list:
+        for s in chord_stations(RUDDER_HINGE_S, m_fwd, m_aft):
             x = xl + (xt - xl) * s
             f = thickness_shape(s, 0.35)
             if s == 1.0:
                 f = 0.25  # the split rudder/speed brake ends in a wedge
             side_p.append(L(x, 0.5 * t * f, z))
             side_s.append(L(x, -0.5 * t * f, z))
+        rows.append((z, xl, xt, side_p, side_s))
+    rings = []
+    cut_from, cut_to = zs.index(z0) + 1, zs.index(z1)
+    for i, (z, xl, xt, side_p, side_s) in enumerate(rows):
+        if cut_from <= i <= cut_to:
+            side_p = side_p[:h + 1] + [side_p[h]] * m_aft
+            side_s = side_s[:h + 1] + [side_s[h]] * m_aft
         rings.append(side_p + list(reversed(side_s[1:-1])))
     v, f = loft(rings)
 
@@ -614,6 +686,30 @@ def build_tail(root):
         xl, xt = lerp_table(S.TAIL_LE, z), lerp_table(S.TAIL_TE, z)
         return (x - (xt - 0.38 * (xt - xl)), z, 2.0)
     add_panel_attribute(obj, rudder)
+
+    # The two halves, each closed by a flat face on the fin's center plane.
+    i0, i1 = zs.index(z0) + 1, zs.index(z1)
+    sel = rows[i0 - 1:i1 + 1]
+    sel = [sel[0]] + [r for r in sel[1:-1] if z0 < r[0] < z1] + [sel[-1]]
+    halves = []
+    for side, k in (("Left", 3), ("Right", 4)):
+        ringz = [r[k][h:] + [L(r[2], 0, r[0]), L(r[2] - (1 - RUDDER_HINGE_S) * (r[2] - r[1]), 0, r[0])] for r in sel]
+        v, f = loft(ringz)
+        half = new_object(f"Tail_Rudder_{side}", v, f, ["Tile_White", "Tile_Black"], parent=root, rule=rule)
+        add_panel_attribute(half, rudder)
+        halves.append(half)
+    def hinge_point(z):
+        xl, xt = lerp_table(S.TAIL_LE, z), lerp_table(S.TAIL_TE, z)
+        return L(xt - (1 - RUDDER_HINGE_S) * (xt - xl), 0, z)
+    a, b = hinge_point(z0), hinge_point(z1)
+    up = Vector((1, 0, 0))  # the empty's Z: forward, so its Y points to port
+    rudder_hinge = hinge("Rudder_Hinge", root, a, b - a, [], up=up)
+    for side, half in zip(("Left", "Right"), halves):
+        sb = hinge(f"Speedbrake_Hinge_{side}", root, a, b - a, [half], up=up)
+        basis = sb.matrix_basis.copy()
+        sb.parent = rudder_hinge
+        sb.matrix_parent_inverse = rudder_hinge.matrix_basis.inverted()
+        sb.matrix_basis = basis
 
 
 def build_pods(root):
@@ -668,7 +764,8 @@ def build_body_flap(root):
             v.append(L(x, y, zt))
             v.append(L(x, y, zb))
     f = [(0, 2, 3, 1), (4, 5, 7, 6), (0, 1, 5, 4), (2, 6, 7, 3), (0, 4, 6, 2), (1, 3, 7, 5)]
-    new_object("BodyFlap", v, f, ["Tile_Black"], parent=root)
+    flap = new_object("BodyFlap", v, f, ["Tile_Black"], parent=root)
+    hinge("BodyFlap_Hinge", root, L(x0, 0, (zt0 + zb0) / 2), Vector((0, 1, 0)), [flap])
 
 
 # ------------------------------------------------------------------------------------------
@@ -737,7 +834,9 @@ def build_engines(root):
         m = engine_frame(exit_x, y, z, pitch, yaw)
         v, f, mi = combine(ssme_parts())
         v = transform(v, m)
-        new_object(name, v, f, ["Nozzle", "Engine_Metal", "Engine_Dark"], mi, parent=root, smooth_angle=50)
+        eng = new_object(name, v, f, ["Nozzle", "Engine_Metal", "Engine_Dark"], mi, parent=root, smooth_angle=50)
+        # gimbal bearing on top of the powerhead
+        hinge(f"Gimbal_{name}", root, m @ Vector((0, 0, -S.SSME_NOZZLE_LEN - 1.45)), Vector((0, 1, 0)), [eng])
     for name, y, z in S.OMS_ENGINES:
         sign = 1 if y > 0 else -1
         m = engine_frame(34.05, y, z, S.OMS_PITCH, -sign * S.OMS_YAW_OUT)
@@ -749,7 +848,8 @@ def build_engines(root):
             prof_i.append((r, -1.9 + 1.9 * s))
         v, f = lathe(prof_o + [(0.585, 0.0)] + list(reversed(prof_i)), 28, start_cap=False, end_cap=False)
         v = transform(v, m)
-        new_object(name, v, f, ["Nozzle"], parent=root, smooth_angle=50)
+        eng = new_object(name, v, f, ["Nozzle"], parent=root, smooth_angle=50)
+        hinge(f"Gimbal_{name}", root, m @ Vector((0, 0, -2.2)), Vector((0, 1, 0)), [eng])
 
 
 # ------------------------------------------------------------------------------------------

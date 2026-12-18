@@ -33,10 +33,23 @@ The viewer finds objects by the start of their names, so name objects by part:
 | Prefix | Use | Example |
 | --- | --- | --- |
 | `<Part>_` | One prefix per part in the Inside view | `Cable_Main_West`, `Tower_South_02_Tier1` |
-| `Env_` | Scenery (terrain, ground), usually hidden in Inside. List it in `ground: [Env_]` to add a button that hides the ground, so people can look at the model from below | `Env_Marin_Headlands_North` |
+| `Env_` | Scenery (terrain, ground), usually hidden in Inside. List it in `ground: [Env_]` to add a button that hides the ground, so people can look at the model from below. Add any Timeline ground (a pad, a lakebed) to the same list | `Env_Marin_Headlands_North` |
 | `Prop_` | Construction props, shown only in Timeline | `Prop_Creeper_Crane_South` |
 
 In `exhibit.md`, each part lists its prefixes (`match: [Cable_Main, Cable_Bands]`) and each hotspot names one object. The numbered marker sits at the center of that object's bounding box; if that point is off the part or crowds another marker, add an empty in Blender and name it in the hotspot's `marker` field. A model only gets an Inside view if it has real interiors: model the crew cabin, the fuel tanks, the chambers.
+
+## Moving parts
+
+Parts that move (doors, an arm, landing gear, control surfaces) can get buttons in Explore. Each entry in `moving` names the objects it moves, its states and one Blender frame per state; the button replays the animation from where the part is to that state's frame, so linked parts move in the order they were animated. `rest` is the state the finished model shows (default the first). `needs` names a part that must move first, such as the doors before the robot arm. `reveal` shows a hidden `Prop_` only away from rest (a drag chute).
+
+Motions that the timeline shouldn't show go after its last frame. The shuttle keys them from frame 730 to 750 in `animate.py`, on hinge empties that `build_model.py` puts on each hinge line:
+
+```yaml
+moving:
+  - { name: Payload bay doors, states: [Closed, Open], objects: [Doors_], frames: [360, 400] }
+  - { name: Robot arm, states: [Stowed, Raised], objects: [Arm_], frames: [400, 445], needs: Payload bay doors }
+  - { name: Elevons, states: [Up, Level, Down], rest: 1, objects: [Elevon_Hinge_], frames: [730, 740, 750] }
+```
 
 ## File sizes
 

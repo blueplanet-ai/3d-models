@@ -17,7 +17,18 @@ view:
   target: [0, 5, 0]
 hide: [Prop_]
 insideHide: [Env_]
-ground: [Env_]
+ground: [Env_, Prop_Lakebed, Prop_Pad_Surface]
+moving:
+  - { name: Payload bay doors, states: [Closed, Open], objects: [Doors_], frames: [360, 400] }
+  - { name: Robot arm, states: [Stowed, Raised], objects: [Arm_], frames: [400, 445], needs: Payload bay doors }
+  - { name: Landing gear, states: [Down, Up], objects: [Gear_], frames: [690, 668] }
+  - { name: Drag chute, states: [Packed, Out], objects: [Prop_Drag_Chute], frames: [700, 713], reveal: true }
+  - { name: Elevons, states: [Up, Level, Down], rest: 1, objects: [Elevon_Hinge_], frames: [730, 740, 750] }
+  - { name: Body flap, states: [Up, Level, Down], rest: 1, objects: [BodyFlap_Hinge], frames: [730, 740, 750] }
+  - { name: Rudder, states: [Left, Center, Right], rest: 1, objects: [Rudder_Hinge], frames: [730, 740, 750] }
+  - { name: Speed brake, states: [Closed, Open], objects: [Speedbrake_Hinge_], frames: [740, 750] }
+  - { name: Main engines, states: [Up, Rest, Down], rest: 1, objects: [Gimbal_SSME_], frames: [730, 740, 750] }
+  - { name: OMS engines, states: [Up, Rest, Down], rest: 1, objects: [Gimbal_OMS_], frames: [730, 740, 750] }
 section:
   axis: x
   start: 0.82

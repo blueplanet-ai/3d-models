@@ -10,6 +10,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { addBayEnvironment } from './environments';
 import { createTimeline, type Timeline } from './timeline';
+import { createMovingParts, type MovingPart } from './moving';
 import { createCloseup, type Closeup } from './closeup';
 
 type Vec3 = [number, number, number];
@@ -23,6 +24,7 @@ export interface ViewerConfig {
   hide: string[];
   insideHide: string[];
   ground: string[]; // object-name prefixes the ground button hides, so the model can be seen from below
+  moving: MovingPart[]; // parts the visitor can move in Explore, such as doors (see moving.ts)
   section?: { axis?: 'x' | 'y' | 'z'; start?: number; camera?: { position: Vec3; target: Vec3 } };
   parts: { name: string; note?: string; match: string[]; closeup?: Closeup }[];
   // marker: an optional point (an empty in Blender) to pin the numbered marker on, instead of
@@ -172,6 +174,8 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
     ? await createTimeline({ root, gltf, scene, assetBase: config.assetBase, moveCamera: (v, instant) => moveCamera(v, instant) })
     : null;
 
+  const moving = createMovingParts({ root, gltf, parts: config.moving });
+
   // --- Camera moves ---
   let move: null | { t: number; fromP: THREE.Vector3; fromT: THREE.Vector3; toP: THREE.Vector3; toT: THREE.Vector3 } = null;
   controls.addEventListener('start', () => { move = null; });
@@ -272,6 +276,7 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
   const finishedState = () => {
     timeline?.showFinished();
     for (const o of named) if (startsWithAny(o.name, config.hide)) o.visible = false;
+    moving.applyAll(); // keep the doors, arm and gear where the visitor left them
   };
   const restoreMaterials = () => { for (const m of meshes) m.material = original.get(m)!; };
 
@@ -606,6 +611,7 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
     const dt = Math.min(timer.getDelta(), 0.1); // don't jump ahead after a background tab
     if (!onScreen) return;
     if (mode === 'timeline') timeline?.tick(dt);
+    else moving.tick(dt);
     if (zoomHold) {
       zoomHold.delay -= dt;
       if (zoomHold.delay <= 0) zoomBy(Math.exp(zoomHold.dir * 1.4 * dt));
