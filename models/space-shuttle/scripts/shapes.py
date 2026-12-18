@@ -40,8 +40,7 @@ WING_LE = [(2.65, 7.0), (3.05, 10.0), (3.68, 14.0), (4.15, 17.0), (4.3, 18.0), (
 WING_TE_ROOT = (4.15, 31.9)  # elevon trailing edge meets the aft fuselage
 WING_TE_TIP = (11.92, 30.7)  # trailing edge sweeps forward about 8 degrees
 WING_TIP_Y = 11.92  # 78 ft 1 in span
-WING_THICKNESS = [(1.6, 1.9), (2.65, 1.85), (4.15, 1.5), (5.9, 1.1), (8.5, 0.8), (11.2, 0.48), (11.92, 0.38)]
-WING_DIHEDRAL_DEG = 6.0
+# The wing's thickness and dihedral (about 5.5 degrees) come from the scan: see wing_scan.json.
 
 # --- Vertical tail (side view) ---------------------------------------------------------------
 TAIL_ROOT_Z = 8.75

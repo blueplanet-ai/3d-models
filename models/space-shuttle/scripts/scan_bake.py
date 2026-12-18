@@ -52,6 +52,7 @@ PLAIN = {"SSME_": (168, 166, 162), "OMS_Engine": (150, 146, 140)}  # fallback co
 PAINT_OUT = [((-8.37, 5.65, 4.06), 1.2),    # port wing, upper surface
              ((-8.80, 2.70, 5.40), 0.48),   # aft fuselage, port side
              ((-8.87, -2.72, 5.44), 0.48)]  # aft fuselage, starboard side
+LOOK_STRAIGHT_DOWN = {"Wing_Left", "Wing_Right", "BodyFlap"}  # flat parts: bake along the vertical
 EXTRUSION = 0.30   # rays start this far outside our surface...
 MAX_RAY = 0.60     # ...and look this far for the scan's
 
@@ -191,6 +192,25 @@ def give_skin(obj, size):
     obj.data.polygons.foreach_set("material_index", [0] * len(obj.data.polygons))
 
 
+def straight_down_cage(obj):
+    """A copy of obj with its upper and lower faces pushed straight up and down. Baking from it
+    sends the rays vertically, so the scan's markings land on a flat part without the sideways
+    stretch that rays along a curved airfoil's normals give."""
+    dg = bpy.context.evaluated_depsgraph_get()
+    e = obj.evaluated_get(dg)
+    mesh = bpy.data.meshes.new_from_object(e)
+    W = e.matrix_world
+    R3 = W.to_3x3()
+    for v in mesh.vertices:
+        n = (R3 @ v.normal).normalized()
+        p = W @ v.co
+        d = Vector((0, 0, math.copysign(1, n.z))) if abs(n.z) > 0.35 else n
+        v.co = p + d * 0.45
+    cage = bpy.data.objects.new(f"{obj.name}_cage", mesh)
+    bpy.context.scene.collection.objects.link(cage)
+    return cage
+
+
 def resized(a, size):
     """Scale a square pixel array to size x size (sizes are powers of two)."""
     n = a.shape[0]
@@ -229,11 +249,19 @@ def bake_part(obj, scan, size):
     obj.select_set(True)
     bpy.context.view_layer.objects.active = obj
     own = bpy.data.images.new(f"{obj.name}_position", size, size, float_buffer=True)
+    cage = straight_down_cage(obj) if obj.name in LOOK_STRAIGHT_DOWN else None
     for img, kind in ((color, 'DIFFUSE'), (relief, 'NORMAL')):
         node.image = img
         kw = dict(pass_filter={'COLOR'}) if kind == 'DIFFUSE' else dict(normal_space='TANGENT')
-        bpy.ops.object.bake(type=kind, use_selected_to_active=True, cage_extrusion=EXTRUSION,
-                            max_ray_distance=MAX_RAY, margin=0, use_clear=False, **kw)
+        if cage:
+            kw.update(use_cage=True, cage_object=cage.name)
+        else:
+            kw.update(cage_extrusion=EXTRUSION, max_ray_distance=MAX_RAY)
+        bpy.ops.object.bake(type=kind, use_selected_to_active=True, margin=0, use_clear=False, **kw)
+    if cage:
+        mesh = cage.data
+        bpy.data.objects.remove(cage)
+        bpy.data.meshes.remove(mesh)
     bpy.ops.object.select_all(action='DESELECT')
     obj.select_set(True)
     node.image = own

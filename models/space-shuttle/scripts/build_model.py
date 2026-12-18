@@ -12,6 +12,8 @@ Blender axes: X toward the orbiter's nose, Y toward the left (port) wing, Z up. 
 The orbiter stands on its landing gear at the origin; the launch stack is built beside it.
 """
 
+import bisect
+import json
 import math
 import os
 import random
@@ -492,6 +494,37 @@ def elevon_hinge_x(y):
     return wing_te_x(max(y, 2.65)) - chord
 
 
+# Wing skin heights measured on the Smithsonian's 3D scan of Discovery (see wing_scan.json): upper
+# and lower surface z at span y and chord fraction s. Inboard of the table's first row (inside the
+# fuselage) the first row carries on.
+_WING = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "wing_scan.json")))
+
+
+def wing_surface(y, s):
+    """(upper z, lower z) of the wing skin at span y and chord fraction s (0 leading edge, 1 trailing)."""
+    ys, ss = _WING["y"], _WING["s"]
+
+    def frac(vals, v):
+        v = min(max(v, vals[0]), vals[-1])
+        i = max(0, min(len(vals) - 2, bisect.bisect_right(vals, v) - 1))
+        return i, (v - vals[i]) / (vals[i + 1] - vals[i])
+    i, fy = frac(ys, y)
+    j, fs = frac(ss, s)
+    out = []
+    for key in ("top", "bottom"):
+        g = _WING[key]
+        a = g[i][j] * (1 - fs) + g[i][j + 1] * fs
+        b = g[i + 1][j] * (1 - fs) + g[i + 1][j + 1] * fs
+        out.append(a * (1 - fy) + b * fy)
+    return tuple(out)
+
+
+def wing_surface_at(x, y):
+    yy = max(y, 2.65)
+    xl, xt = wing_le_x(yy), wing_te_x(yy)
+    return wing_surface(y, (x - xl) / (xt - xl))
+
+
 def thickness_shape(s, peak):
     """Airfoil thickness distribution scaled to 1 at its maximum, peaking at chord fraction `peak`."""
     p = math.log(0.3) / math.log(peak)
@@ -506,22 +539,17 @@ def build_wing(root, sign, name):
     m = 44
     s_list = [0.5 * (1 - math.cos(math.pi * i / m)) for i in range(m + 1)]
     rings = []
-    dihedral = math.tan(math.radians(S.WING_DIHEDRAL_DEG))
     for y in ys:
         yy = max(y, 2.65)
         xl, xt = wing_le_x(yy), wing_te_x(yy)
-        t = lerp_table(S.WING_THICKNESS, y)
-        peak = 0.55 if yy < 4.3 else (0.55 - 0.2 * min(1.0, (yy - 4.3) / 1.6))
-        lift = (yy - 2.65) * dihedral
         upper, lower = [], []
         for s in s_list:
             x = xl + (xt - xl) * s
-            base = bottom_z(x) + lift
-            f = thickness_shape(s, peak)
-            if s == 1.0:
-                f = 0.06  # blunt elevon trailing edge
-            upper.append(L(x, sign * y, base + 0.12 * t + 0.88 * t * f))
-            lower.append(L(x, sign * y, base + 0.12 * t - 0.12 * t * f))
+            zt, zb = wing_surface(y, s)
+            if s == 0.0:
+                zt = zb = (zt + zb) / 2  # the leading edge itself
+            upper.append(L(x, sign * y, zt))
+            lower.append(L(x, sign * y, zb))
         ring = upper + list(reversed(lower[1:-1]))
         rings.append(ring)
     v, f = loft(rings)
@@ -804,8 +832,7 @@ def build_markers(root):
     A part's bounding-box center can sit off the part, or behind another part's center."""
     y = 8.0  # on the starboard wing (negative y), the side the page's first view shows
     x = wing_le_x(y) + 0.25
-    t = lerp_table(S.WING_THICKNESS, y)
-    z = bottom_z(x) + (y - 2.65) * math.tan(math.radians(S.WING_DIHEDRAL_DEG)) + 0.12 * t + 0.35 * t
+    z = wing_surface_at(x, y)[0]
     points = {
         "Marker_Cockpit": (5.6, 0.65, 7.84),  # on the windshield
         "Marker_Wing_Leading_Edge": (x, -y, z),
@@ -867,7 +894,7 @@ def build_gear(root):
         # gear door: hinged along its outboard edge
         x0, x1 = g["x"] - 3.15, g["x"] + 0.95
         yi, yo = sign * (g["y"] - 0.85), sign * (g["y"] + 0.55)
-        z = bottom_z(g["x"]) + (g["y"] - 2.65) * math.tan(math.radians(S.WING_DIHEDRAL_DEG)) + 0.04
+        z = wing_surface_at(g["x"], g["y"])[1] + 0.04
         dv, df = box(NOSE_X - (x0 + x1) / 2, (yi + yo) / 2, z - 0.02, x1 - x0, abs(yo - yi), 0.05)
         new_object(f"Gear_Door_Main_{side}", dv, df, ["Tile_Black"], parent=root,
                    origin=Vector((NOSE_X - (x0 + x1) / 2, yo, z)))
