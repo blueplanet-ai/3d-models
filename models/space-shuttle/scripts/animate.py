@@ -269,6 +269,35 @@ def lerp_angles(a, b, t):
 
 # ------------------------------------------------------------------------------------------
 
+# Motions only for the Explore page's moving-part buttons, after the timeline's last frame (720),
+# so the timeline never shows them. Each hinge empty turns about its local X (see hinge() in
+# build_model.py): it rests level through frame 740 and the buttons play to frame 730 or 750.
+EXPLORE_MOTIONS = {
+    # empty-name prefix: (angle at frame 730, angle at frame 750), degrees
+    "Elevon_Hinge_": (30, -15),  # trailing edge up 30, down 15 (the real limits are 33 and 18)
+    "BodyFlap_Hinge": (11.7, -22.5),  # its real travel
+    "Rudder_Hinge": (-27, 27),  # trailing edge to port, to starboard
+    "Speedbrake_Hinge_Left": (0, -45),  # both halves splay out, about 87 degrees in all
+    "Speedbrake_Hinge_Right": (0, 45),
+    "Gimbal_SSME_": (8, -8),  # nozzle exhaust swung up and down
+    "Gimbal_OMS_": (6, -6),
+}
+
+
+def key_explore_motions():
+    scene = bpy.context.scene
+    scene.frame_end = 760
+    for obj in bpy.data.objects:
+        for prefix, (a, b) in EXPLORE_MOTIONS.items():
+            if obj.name.startswith(prefix):
+                obj.rotation_mode = 'XYZ'
+                rest = obj.rotation_euler.copy()
+                for frame, angle in ((1, 0), (720, 0), (730, a), (740, 0), (750, b)):
+                    obj.rotation_euler = (rest.x + math.radians(angle), rest.y, rest.z)
+                    obj.keyframe_insert("rotation_euler", frame=frame)
+                obj.rotation_euler = rest
+
+
 def main():
     if not bpy.data.filepath:
         bpy.ops.wm.open_mainfile(filepath=os.path.join(MODEL_DIR, "space_shuttle.blend"))
@@ -384,6 +413,7 @@ def main():
     key_euler(chute, 703, scale=(0.05, 0.05, 0.05))
     key_euler(chute, 713, scale=(1, 1, 1))
 
+    key_explore_motions()
     key_visibility(timeline)
     scene.frame_set(720)
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(MODEL_DIR, "space_shuttle.blend"), compress=True)

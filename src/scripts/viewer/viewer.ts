@@ -275,8 +275,8 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
   let mode: Mode = 'explore';
   const finishedState = () => {
     timeline?.showFinished();
-    moving.applyAll(); // keep the doors, arm and gear where the visitor left them
     for (const o of named) if (startsWithAny(o.name, config.hide)) o.visible = false;
+    moving.applyAll(); // keep the doors, arm and gear where the visitor left them
   };
   const restoreMaterials = () => { for (const m of meshes) m.material = original.get(m)!; };
 

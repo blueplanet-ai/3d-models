@@ -85,8 +85,7 @@ const repoFolder = `https://github.com/blueplanet-ai/blueprint-museum/tree/main/
                   <div class="moving-row" data-moving-part>
                     <span>{m.name}</span>
                     <div class="seg" role="group" aria-label={m.name}>
-                      <button aria-pressed="true">{m.states[0]}</button>
-                      <button aria-pressed="false">{m.states[1]}</button>
+                      {m.states.map((label, i) => <button aria-pressed={String(i === (m.rest ?? 0))}>{label}</button>)}
                     </div>
                   </div>
                 ))}
@@ -271,8 +270,8 @@ const repoFolder = `https://github.com/blueplanet-ai/blueprint-museum/tree/main/
   .moving { margin-bottom: 22px; }
   .moving-row { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
   .moving-row > span { flex: 1; font-size: 14px; }
-  .moving-row .seg { flex: 0 0 170px; margin-bottom: 0; }
-  .moving-row .seg button { padding: 7px 8px; font-size: 13px; }
+  .moving-row .seg { flex: 0 0 186px; margin-bottom: 0; }
+  .moving-row .seg button { padding: 7px 4px; font-size: 13px; }
   .closeup { position: absolute; left: 12px; top: 12px; width: min(260px, 46%); margin: 0; border-radius: 12px; overflow: hidden; background: rgba(13,15,20,.88); border: 1px solid var(--line-2); }
   .closeup[hidden] { display: none; }
   .closeup-gl { aspect-ratio: 1 / 1; }

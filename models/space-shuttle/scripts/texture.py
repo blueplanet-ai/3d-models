@@ -25,7 +25,10 @@ BAKE_FRAME = 720  # doors shut, gear down, orbiter level on the runway
 TARGETS = {
     "Fuselage_Forward": 2048, "Fuselage_Mid": 2048, "Fuselage_Aft": 1024,
     "Doors_Port": 2048, "Doors_Starboard": 2048,
-    "Wing_Left": 2048, "Wing_Right": 2048, "Tail_Fin": 1024,
+    "Wing_Left": 2048, "Wing_Right": 2048,
+    "Wing_Left_Elevon_Inboard": 512, "Wing_Left_Elevon_Outboard": 512,
+    "Wing_Right_Elevon_Inboard": 512, "Wing_Right_Elevon_Outboard": 512,
+    "Tail_Rudder_Left": 512, "Tail_Rudder_Right": 512, "Tail_Fin": 1024,
     "OMS_Pod_Left": 1024, "OMS_Pod_Right": 1024, "BodyFlap": 512,
     "RCS_Aft_Left": 256, "RCS_Aft_Right": 256, "RCS_Forward": 256,
     "Gear_Door_Main_Left": 256, "Gear_Door_Main_Right": 256,

@@ -40,12 +40,15 @@ In `exhibit.md`, each part lists its prefixes (`match: [Cable_Main, Cable_Bands]
 
 ## Moving parts
 
-Parts that move in the timeline animation (doors, an arm, landing gear) can get Open/Close buttons in Explore. Each entry in `moving` names the objects it moves and two Blender frames: the resting pose, as in the finished model, and the other pose. The button replays the animation between them, so linked parts move in the order they were animated. `needs` names a part that must move first, such as the doors before the robot arm:
+Parts that move (doors, an arm, landing gear, control surfaces) can get buttons in Explore. Each entry in `moving` names the objects it moves, its states and one Blender frame per state; the button replays the animation from where the part is to that state's frame, so linked parts move in the order they were animated. `rest` is the state the finished model shows (default the first). `needs` names a part that must move first, such as the doors before the robot arm. `reveal` shows a hidden `Prop_` only away from rest (a drag chute).
+
+Motions that the timeline shouldn't show go after its last frame. The shuttle keys them from frame 730 to 750 in `animate.py`, on hinge empties that `build_model.py` puts on each hinge line:
 
 ```yaml
 moving:
   - { name: Payload bay doors, states: [Closed, Open], objects: [Doors_], frames: [360, 400] }
   - { name: Robot arm, states: [Stowed, Raised], objects: [Arm_], frames: [400, 445], needs: Payload bay doors }
+  - { name: Elevons, states: [Up, Level, Down], rest: 1, objects: [Elevon_Hinge_], frames: [730, 740, 750] }
 ```
 
 ## File sizes

@@ -36,7 +36,10 @@ BAKE_FRAME = 720  # doors shut, gear down: the pose the scan was taken in
 TARGETS = {
     "Fuselage_Forward": 2048, "Fuselage_Mid": 2048, "Fuselage_Aft": 2048,
     "Doors_Port": 2048, "Doors_Starboard": 2048,
-    "Wing_Left": 2048, "Wing_Right": 2048, "Tail_Fin": 2048,
+    "Wing_Left": 2048, "Wing_Right": 2048,
+    "Wing_Left_Elevon_Inboard": 512, "Wing_Left_Elevon_Outboard": 512,
+    "Wing_Right_Elevon_Inboard": 512, "Wing_Right_Elevon_Outboard": 512,
+    "Tail_Rudder_Left": 512, "Tail_Rudder_Right": 512, "Tail_Fin": 2048,
     "OMS_Pod_Left": 1024, "OMS_Pod_Right": 1024, "BodyFlap": 1024,
     "RCS_Aft_Left": 512, "RCS_Aft_Right": 512, "RCS_Forward": 512,
     "Gear_Door_Main_Left": 256, "Gear_Door_Main_Right": 256,
@@ -52,7 +55,8 @@ PLAIN = {"SSME_": (168, 166, 162), "OMS_Engine": (150, 146, 140)}  # fallback co
 PAINT_OUT = [((-8.37, 5.65, 4.06), 1.2),    # port wing, upper surface
              ((-8.80, 2.70, 5.40), 0.48),   # aft fuselage, port side
              ((-8.87, -2.72, 5.44), 0.48)]  # aft fuselage, starboard side
-LOOK_STRAIGHT_DOWN = {"Wing_Left", "Wing_Right", "BodyFlap"}  # flat parts: bake along the vertical
+LOOK_STRAIGHT_DOWN = {"Wing_Left", "Wing_Right", "BodyFlap", "Wing_Left_Elevon_Inboard",
+                      "Wing_Left_Elevon_Outboard", "Wing_Right_Elevon_Inboard", "Wing_Right_Elevon_Outboard"}  # flat parts: bake along the vertical
 EXTRUSION = 0.30   # rays start this far outside our surface...
 MAX_RAY = 0.60     # ...and look this far for the scan's
 
