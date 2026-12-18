@@ -610,16 +610,23 @@ def build_pods(root):
         v, f = loft(rings)
 
         new_object(f"OMS_Pod_{side}", v, f, ["Tile_White"], parent=root)
-        # Aft RCS housing below the OMS engine, with four side-firing thrusters.
-        bv, bf = box(NOSE_X - 33.15, sign * 3.42, 7.7, 1.5, 1.05, 1.1)
-        parts = [(bv, bf, 0)]
-        for k in range(4):
-            x = 32.62 + 0.36 * k
-            pv, pf = lathe([(0.0, 0), (0.14, 0), (0.14, 0.12), (0.0, 0.12)], 12,
-                           base=L(x, sign * 3.9, 7.95), axis=Vector((0, sign, 0)))
-            parts.append((pv, pf, 1))
-        v, f, mi = combine(parts)
-        new_object(f"RCS_Aft_{side}", v, f, ["Tile_White", "Engine_Dark"], mi, parent=root)
+        # Aft RCS housing: a rounded continuation of the pod's lower corner (its thruster ports
+        # come from the scan's texture).
+        rings = []
+        for (x, yi, yo, zb, zt) in S.RCS_AFT:
+            yc, zc, ay, az = (yo + yi) / 2, (zt + zb) / 2, (yo - yi) / 2, (zt - zb) / 2
+            ring = []
+            for k in range(32):
+                a = 2 * math.pi * k / 32
+                c, s_ = math.cos(a), math.sin(a)
+                ring.append(L(x, sign * (yc + ay * math.copysign(abs(c) ** (2 / 3.0), c)),
+                              zc + az * math.copysign(abs(s_) ** (2 / 3.0), s_)))
+            rings.append(ring)
+        x, yi, yo, zb, zt = S.RCS_AFT[-1]
+        rings.append([L(x + 0.06, sign * (yi + yo) / 2, (zb + zt) / 2)])  # rounded aft end
+        v, f = loft(rings, cap_end=False)
+        mi = [0] * len(f)
+        new_object(f"RCS_Aft_{side}", v, f, ["Tile_White"], mi, parent=root)
 
 
 def build_body_flap(root):
@@ -705,7 +712,7 @@ def build_engines(root):
         new_object(name, v, f, ["Nozzle", "Engine_Metal", "Engine_Dark"], mi, parent=root, smooth_angle=50)
     for name, y, z in S.OMS_ENGINES:
         sign = 1 if y > 0 else -1
-        m = engine_frame(34.55, y, z, -8.0, sign * 4.0)
+        m = engine_frame(34.05, y, z, S.OMS_PITCH, -sign * S.OMS_YAW_OUT)
         prof_o, prof_i = [], []
         for i in range(13):
             s = i / 12

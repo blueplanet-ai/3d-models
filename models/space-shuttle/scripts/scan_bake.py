@@ -100,7 +100,22 @@ def import_scan():
     T = Matrix.Translation(Vector((mid_m.x - mid_s.x, mid_m.y - mid_s.y, mid_m.z - mid_s.z)))
     for r in roots:
         r.matrix_world = T @ R @ r.matrix_world
-    print("scan length %.2f m, ours %.2f m" % ((sn - st).length, (nose - tail).length))
+    # The scan sits rolled about 1.5 degrees (its right wing higher): level the wing tips.
+    bpy.context.view_layer.update()
+    dg = bpy.context.evaluated_depsgraph_get()
+    S = []
+    for o in scan:
+        e = o.evaluated_get(dg)
+        S += [e.matrix_world @ v.co for v in e.data.vertices]
+    tips = [[p for p in S if sign * p.y > 10.5 and p.z < mid_m.z] for sign in (1, -1)]
+    (zl, yl), (zr, yr) = [(sum(p.z for p in t) / len(t), sum(p.y for p in t) / len(t)) for t in tips]
+    roll = math.atan2(zr - zl, yl - yr)
+    pivot = Vector((0, 0, (zl + zr) / 2))
+    Rx = Matrix.Translation(pivot) @ Matrix.Rotation(roll, 4, 'X') @ Matrix.Translation(-pivot)
+    for r in roots:
+        r.matrix_world = Rx @ r.matrix_world
+    print("scan length %.2f m, ours %.2f m, roll %.2f deg" % ((sn - st).length, (nose - tail).length,
+                                                            math.degrees(roll)))
     # bake plain photo color: no metal, so the diffuse pass is the full base color
     for o in scan:
         for slot in o.material_slots:

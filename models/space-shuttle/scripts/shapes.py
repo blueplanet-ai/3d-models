@@ -38,9 +38,9 @@ WING_LE = [(2.65, 7.0), (3.05, 10.0), (3.68, 14.0), (4.15, 17.0), (4.3, 18.0), (
            (4.9, 20.0), (5.3, 20.6), (5.9, 21.2), (11.2, 26.5), (11.55, 27.2), (11.8, 28.0),
            (11.92, 28.9)]
 WING_TE_ROOT = (4.15, 31.9)  # elevon trailing edge meets the aft fuselage
-WING_TE_TIP = (11.92, 30.4)  # trailing edge sweeps forward about 10 degrees
+WING_TE_TIP = (11.92, 30.7)  # trailing edge sweeps forward about 8 degrees
 WING_TIP_Y = 11.92  # 78 ft 1 in span
-WING_THICKNESS = [(1.6, 1.9), (2.65, 1.85), (4.15, 1.5), (5.9, 1.05), (8.5, 0.65), (11.2, 0.3), (11.92, 0.22)]
+WING_THICKNESS = [(1.6, 1.9), (2.65, 1.85), (4.15, 1.5), (5.9, 1.1), (8.5, 0.8), (11.2, 0.48), (11.92, 0.38)]
 WING_DIHEDRAL_DEG = 6.0
 
 # --- Vertical tail (side view) ---------------------------------------------------------------
@@ -52,18 +52,28 @@ TAIL_THICKNESS = [(8.75, 0.8), (16.62, 0.3)]
 
 # --- OMS pods --------------------------------------------------------------------------------
 POD_X = (27.0, 32.45)
-POD_OUTER_Y = [(27.0, 2.4), (27.4, 3.0), (27.9, 3.4), (28.5, 3.7), (29.5, 3.87), (32.45, 3.92)]
-POD_TOP_Z = [(27.0, 8.7), (27.5, 8.88), (28.5, 9.1), (30.0, 9.38), (31.5, 9.6), (32.45, 9.75)]
-POD_BOTTOM_Z = [(27.0, 7.6), (27.5, 7.25), (28.5, 7.0), (32.45, 6.95)]
+POD_OUTER_Y = [(27.0, 2.4), (27.4, 2.95), (27.9, 3.3), (28.5, 3.54), (29.0, 3.65), (29.5, 3.77), (30.0, 3.84),
+               (31.0, 3.9), (32.45, 3.95)]
+POD_TOP_Z = [(27.0, 8.7), (27.5, 8.88), (28.0, 9.18), (28.5, 9.33), (29.0, 9.43), (30.0, 9.55), (31.5, 9.6),
+             (32.45, 9.6)]
+POD_BOTTOM_Z = [(27.0, 7.6), (27.5, 7.25), (28.5, 7.1), (32.45, 7.08)]
+# Aft RCS housing: the lower outboard corner of the pod carries on aft, rounding off at x 34.25.
+# (x, inner y, outer y, bottom z, top z), measured on the scan.
+RCS_AFT = [(32.3, 2.85, 3.95, 7.08, 8.5), (33.0, 2.85, 3.96, 7.08, 8.45), (33.6, 2.9, 3.95, 7.15, 8.35),
+           (34.0, 3.0, 3.9, 7.27, 7.95), (34.2, 3.15, 3.75, 7.4, 7.75)]
 
 # --- Engines (aft view and side view) --------------------------------------------------------
 # Main engines: nozzle exit 7.8 ft (2.39 m) across; (y, z) of the exit centers, and exit x.
-SSME = [("SSME_1_Center", 0.0, 8.35, 35.1, 0.0, 0.0),
-        ("SSME_2_Left", 1.45, 5.3, 35.55, -9.0, 3.5),
-        ("SSME_3_Right", -1.45, 5.3, 35.55, -9.0, -3.5)]  # name, y, z, exit x, pitch, yaw (deg)
+# Resting angles, measured on the Smithsonian's 3D scan of Discovery: the bells point up as well
+# as aft (the thrust line ran through the whole stack's center of mass, below the orbiter), and the
+# lower two splay outward. pitch > 0 tips the exhaust up; yaw > 0 turns it toward starboard.
+SSME = [("SSME_1_Center", 0.0, 8.1, 34.55, 20.0, 0.0),
+        ("SSME_2_Left", 1.57, 5.2, 35.25, 9.0, -3.5),
+        ("SSME_3_Right", -1.57, 5.2, 35.25, 9.0, 3.5)]  # name, y, z, exit x, pitch, yaw (deg)
 SSME_EXIT_R = 1.195
 SSME_NOZZLE_LEN = 3.1
-OMS_ENGINES = [("OMS_Engine_Left", 2.2, 8.85), ("OMS_Engine_Right", -2.2, 8.85)]
+OMS_ENGINES = [("OMS_Engine_Left", 2.35, 8.6), ("OMS_Engine_Right", -2.35, 8.6)]  # exit at x 34.05
+OMS_PITCH, OMS_YAW_OUT = 15.8, 6.5  # the OMS nozzles point up and outboard
 
 # --- Body flap (side view) -------------------------------------------------------------------
 # A thin plate, 2.25 m deep, angled down; its trailing edge is under the lower nozzles' exits.
