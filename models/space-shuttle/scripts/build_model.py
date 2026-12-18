@@ -12,6 +12,8 @@ Blender axes: X toward the orbiter's nose, Y toward the left (port) wing, Z up. 
 The orbiter stands on its landing gear at the origin; the launch stack is built beside it.
 """
 
+import bisect
+import json
 import math
 import os
 import random
@@ -132,7 +134,7 @@ def make_materials():
     material("Tile_White", srgb(226, 224, 216), 0.8)  # LRSI and FRSI blankets on the upper surfaces
     material("Tile_Black", srgb(20, 20, 22), 0.85)  # HRSI tiles on the belly and leading areas
     material("RCC_Gray", srgb(72, 72, 74), 0.6)  # reinforced carbon-carbon nose cap and wing edges
-    material("Window", srgb(12, 16, 22), 0.12, 0.1)
+    material("Window", srgb(12, 16, 22), 0.08, 0.0, alpha=0.3)  # tinted glass over the scanned window
     material("Bay_Liner", srgb(176, 178, 180), 0.75)
     material("Radiator", srgb(214, 220, 228), 0.3, 0.35)
     material("Nozzle", srgb(150, 142, 132), 0.38, 0.8)
@@ -350,6 +352,12 @@ def add_panel_attribute(obj, fn):
         a.vector = fn(v.co + obj.location)
 
 
+# Roof exponent along the crew cabin: below 2 the roof narrows toward the top, as the windshield
+# panes slope in (fitted to the Smithsonian's 3D scan of Discovery; 2 is the round door arc).
+roof_shape = pchip([(0.0, 2.0), (4.0, 2.0), (5.0, 1.8), (5.5, 1.65), (6.0, 1.45), (6.5, 1.5), (7.0, 1.6),
+                    (7.5, 1.75), (8.0, 2.0), (40.0, 2.0)])
+
+
 def fuselage_profile(x, q=14, upper_only=False, lower_only=False, inset=0.0):
     """Cross-section at station x as (y, z) points, from the top centerline around the port side,
     under the belly and up the starboard side. The roof is an ellipse (the payload bay doors
@@ -359,7 +367,7 @@ def fuselage_profile(x, q=14, upper_only=False, lower_only=False, inset=0.0):
     zb = bottom_z(x) + inset
     zs = min(max(shoulder_z(x), zb + 0.01), zt - 0.01)
     n_low = 2.3 + min(x, 4.0) / 4.0 * 2.7  # rounder near the nose, boxier along the bay
-    n_up = 2.0 if x > 7.5 else 2.0 + 0.35 * max(0.0, 1 - abs(x - 6.2) / 1.6)
+    n_up = roof_shape(x)
     upper = []
     for k in range(q + 1):
         t = math.pi / 2 * (1 - k / q)  # from the top (pi/2) down to the shoulder (0)
@@ -486,6 +494,37 @@ def elevon_hinge_x(y):
     return wing_te_x(max(y, 2.65)) - chord
 
 
+# Wing skin heights measured on the Smithsonian's 3D scan of Discovery (see wing_scan.json): upper
+# and lower surface z at span y and chord fraction s. Inboard of the table's first row (inside the
+# fuselage) the first row carries on.
+_WING = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "wing_scan.json")))
+
+
+def wing_surface(y, s):
+    """(upper z, lower z) of the wing skin at span y and chord fraction s (0 leading edge, 1 trailing)."""
+    ys, ss = _WING["y"], _WING["s"]
+
+    def frac(vals, v):
+        v = min(max(v, vals[0]), vals[-1])
+        i = max(0, min(len(vals) - 2, bisect.bisect_right(vals, v) - 1))
+        return i, (v - vals[i]) / (vals[i + 1] - vals[i])
+    i, fy = frac(ys, y)
+    j, fs = frac(ss, s)
+    out = []
+    for key in ("top", "bottom"):
+        g = _WING[key]
+        a = g[i][j] * (1 - fs) + g[i][j + 1] * fs
+        b = g[i + 1][j] * (1 - fs) + g[i + 1][j + 1] * fs
+        out.append(a * (1 - fy) + b * fy)
+    return tuple(out)
+
+
+def wing_surface_at(x, y):
+    yy = max(y, 2.65)
+    xl, xt = wing_le_x(yy), wing_te_x(yy)
+    return wing_surface(y, (x - xl) / (xt - xl))
+
+
 def thickness_shape(s, peak):
     """Airfoil thickness distribution scaled to 1 at its maximum, peaking at chord fraction `peak`."""
     p = math.log(0.3) / math.log(peak)
@@ -500,22 +539,17 @@ def build_wing(root, sign, name):
     m = 44
     s_list = [0.5 * (1 - math.cos(math.pi * i / m)) for i in range(m + 1)]
     rings = []
-    dihedral = math.tan(math.radians(S.WING_DIHEDRAL_DEG))
     for y in ys:
         yy = max(y, 2.65)
         xl, xt = wing_le_x(yy), wing_te_x(yy)
-        t = lerp_table(S.WING_THICKNESS, y)
-        peak = 0.55 if yy < 4.3 else (0.55 - 0.2 * min(1.0, (yy - 4.3) / 1.6))
-        lift = (yy - 2.65) * dihedral
         upper, lower = [], []
         for s in s_list:
             x = xl + (xt - xl) * s
-            base = bottom_z(x) + lift
-            f = thickness_shape(s, peak)
-            if s == 1.0:
-                f = 0.06  # blunt elevon trailing edge
-            upper.append(L(x, sign * y, base + 0.12 * t + 0.88 * t * f))
-            lower.append(L(x, sign * y, base + 0.12 * t - 0.12 * t * f))
+            zt, zb = wing_surface(y, s)
+            if s == 0.0:
+                zt = zb = (zt + zb) / 2  # the leading edge itself
+            upper.append(L(x, sign * y, zt))
+            lower.append(L(x, sign * y, zb))
         ring = upper + list(reversed(lower[1:-1]))
         rings.append(ring)
     v, f = loft(rings)
@@ -604,16 +638,23 @@ def build_pods(root):
         v, f = loft(rings)
 
         new_object(f"OMS_Pod_{side}", v, f, ["Tile_White"], parent=root)
-        # Aft RCS housing below the OMS engine, with four side-firing thrusters.
-        bv, bf = box(NOSE_X - 33.15, sign * 3.42, 7.7, 1.5, 1.05, 1.1)
-        parts = [(bv, bf, 0)]
-        for k in range(4):
-            x = 32.62 + 0.36 * k
-            pv, pf = lathe([(0.0, 0), (0.14, 0), (0.14, 0.12), (0.0, 0.12)], 12,
-                           base=L(x, sign * 3.9, 7.95), axis=Vector((0, sign, 0)))
-            parts.append((pv, pf, 1))
-        v, f, mi = combine(parts)
-        new_object(f"RCS_Aft_{side}", v, f, ["Tile_White", "Engine_Dark"], mi, parent=root)
+        # Aft RCS housing: a rounded continuation of the pod's lower corner (its thruster ports
+        # come from the scan's texture).
+        rings = []
+        for (x, yi, yo, zb, zt) in S.RCS_AFT:
+            yc, zc, ay, az = (yo + yi) / 2, (zt + zb) / 2, (yo - yi) / 2, (zt - zb) / 2
+            ring = []
+            for k in range(32):
+                a = 2 * math.pi * k / 32
+                c, s_ = math.cos(a), math.sin(a)
+                ring.append(L(x, sign * (yc + ay * math.copysign(abs(c) ** (2 / 3.0), c)),
+                              zc + az * math.copysign(abs(s_) ** (2 / 3.0), s_)))
+            rings.append(ring)
+        x, yi, yo, zb, zt = S.RCS_AFT[-1]
+        rings.append([L(x + 0.06, sign * (yi + yo) / 2, (zb + zt) / 2)])  # rounded aft end
+        v, f = loft(rings, cap_end=False)
+        mi = [0] * len(f)
+        new_object(f"RCS_Aft_{side}", v, f, ["Tile_White"], mi, parent=root)
 
 
 def build_body_flap(root):
@@ -699,7 +740,7 @@ def build_engines(root):
         new_object(name, v, f, ["Nozzle", "Engine_Metal", "Engine_Dark"], mi, parent=root, smooth_angle=50)
     for name, y, z in S.OMS_ENGINES:
         sign = 1 if y > 0 else -1
-        m = engine_frame(34.55, y, z, -8.0, sign * 4.0)
+        m = engine_frame(34.05, y, z, S.OMS_PITCH, -sign * S.OMS_YAW_OUT)
         prof_o, prof_i = [], []
         for i in range(13):
             s = i / 12
@@ -726,7 +767,7 @@ def hull_bvh():
     return BVHTree.FromPolygons(verts, polys)
 
 
-def project_window(bvh, outline, direction, lift=0.025):
+def project_window(bvh, outline, direction, lift=0.012):
     """Project a window outline (drawing coords, given from outside) onto the hull along direction."""
     d = Vector((-direction[0], direction[1], direction[2])).normalized()
     pts = []
@@ -749,17 +790,21 @@ def build_windows(root):
             c = sum(pts, Vector()) / len(pts)
             idx = list(range(len(pts)))
             parts.append((pts + [c], [(i, (i + 1) % len(pts), len(pts)) for i in idx]))
-    # Six forward windshield panes, seen from the front (x is a start point well ahead of the nose).
+    # Window outlines measured on the Smithsonian's 3D scan of Discovery (each pane's glass,
+    # inside its frame): six forward panes, two overhead and the hatch window.
     for sgn in (1, -1):
-        add([(-2, sgn * 0.12, 7.58), (-2, sgn * 0.92, 7.58), (-2, sgn * 0.98, 8.22), (-2, sgn * 0.14, 8.28)], (1, 0, -0.15))
-        add([(-2, sgn * 1.1, 7.52), (-2, sgn * 1.72, 7.5), (-2, sgn * 1.85, 8.05), (-2, sgn * 1.14, 8.17)], (1, 0, -0.15))
-        add([(5.55, sgn * 6, 7.55), (6.25, sgn * 6, 7.6), (6.55, sgn * 6, 8.2), (6.05, sgn * 6, 8.25), (5.65, sgn * 6, 7.95)],
-            (0, -sgn, 0))
+        # center pair, seen from the front
+        add([(-2, sgn * 0.40, 7.57), (-2, sgn * 0.90, 7.57), (-2, sgn * 0.88, 8.07), (-2, sgn * 0.42, 8.09)], (1, 0, 0))
+        # next pair, angled back: seen from above
+        add([(6.32, sgn * 1.72, 12), (5.94, sgn * 1.10, 12), (5.69, sgn * 1.12, 12), (6.07, sgn * 1.76, 12)], (0, 0, -1))
+        # outer pair, on the cabin's sides
+        add([(6.84, sgn * 6, 7.37), (6.42, sgn * 6, 7.36), (6.47, sgn * 6, 7.99), (6.85, sgn * 6, 8.0)], (0, -sgn, 0))
         # overhead windows
-        add([(6.75, sgn * 0.25, 12), (7.5, sgn * 0.25, 12), (7.5, sgn * 0.85, 12), (6.75, sgn * 0.85, 12)], (0, 0, -1))
+        add([(7.89, sgn * 0.17, 12), (8.36, sgn * 0.17, 12), (8.36, sgn * 0.63, 12), (7.89, sgn * 0.63, 12)], (0, 0, -1))
     # side hatch window (port)
     hatch = [(6.6 + 0.25 * math.cos(a), 6, 5.25 + 0.25 * math.sin(a)) for a in [2 * math.pi * k / 12 for k in range(12)]]
     add(hatch, (0, -1, 0))
+    print("windows:", len(parts))
     v, f, mi = combine(parts)
     new_object("Window_Cockpit", v, f, ["Window"], parent=root, smooth_angle=10)
 
@@ -787,10 +832,9 @@ def build_markers(root):
     A part's bounding-box center can sit off the part, or behind another part's center."""
     y = 8.0  # on the starboard wing (negative y), the side the page's first view shows
     x = wing_le_x(y) + 0.25
-    t = lerp_table(S.WING_THICKNESS, y)
-    z = bottom_z(x) + (y - 2.65) * math.tan(math.radians(S.WING_DIHEDRAL_DEG)) + 0.12 * t + 0.35 * t
+    z = wing_surface_at(x, y)[0]
     points = {
-        "Marker_Cockpit": (5.4, 0.55, 7.95),  # on the windshield
+        "Marker_Cockpit": (5.6, 0.65, 7.84),  # on the windshield
         "Marker_Wing_Leading_Edge": (x, -y, z),
         "Marker_Nose_Thrusters": (1.75, -1.45, 5.35),  # the starboard thruster ports
         "Marker_OMS_Pod": (28.2, -3.35, 8.95),  # forward on the starboard pod, clear of the engines
@@ -850,7 +894,7 @@ def build_gear(root):
         # gear door: hinged along its outboard edge
         x0, x1 = g["x"] - 3.15, g["x"] + 0.95
         yi, yo = sign * (g["y"] - 0.85), sign * (g["y"] + 0.55)
-        z = bottom_z(g["x"]) + (g["y"] - 2.65) * math.tan(math.radians(S.WING_DIHEDRAL_DEG)) + 0.04
+        z = wing_surface_at(g["x"], g["y"])[1] + 0.04
         dv, df = box(NOSE_X - (x0 + x1) / 2, (yi + yo) / 2, z - 0.02, x1 - x0, abs(yo - yi), 0.05)
         new_object(f"Gear_Door_Main_{side}", dv, df, ["Tile_Black"], parent=root,
                    origin=Vector((NOSE_X - (x0 + x1) / 2, yo, z)))

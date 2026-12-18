@@ -6,7 +6,11 @@ A full-scale (`1 BU = 1 m`, Z-up) Blender model of the Space Shuttle orbiter Dis
 
 ## Where the shape comes from
 
-The outline is measured from the Historic American Engineering Record's drawings of orbiter Discovery (HAER TX-116-A: starboard elevation, top and bottom plans, forward and aft elevations, crew cabin and payload bay sheets) and the launch stack (HAER TX-116, sheet 3). These are US government works, copied on Wikimedia Commons. The measured numbers live in [`scripts/shapes.py`](./scripts/shapes.py), so they can be checked or corrected in one place. The model has no NASA insignia, flags or lettering on it.
+The outline is measured from the Historic American Engineering Record's drawings of orbiter Discovery (HAER TX-116-A: starboard elevation, top and bottom plans, forward and aft elevations, crew cabin and payload bay sheets) and the launch stack (HAER TX-116, sheet 3). These are US government works, copied on Wikimedia Commons. The measured numbers live in [`scripts/shapes.py`](./scripts/shapes.py), so they can be checked or corrected in one place. 
+
+## Where the surface comes from
+
+The skin is the real orbiter's, photographed: the Smithsonian Institution's 3D scan of Discovery at the Udvar-Hazy Center ([Orbiter Space Shuttle OV-103 Discovery](https://sketchfab.com/3d-models/orbiter-space-shuttle-ov-103-discovery-5f7176a2ae284d6b99fc970c9d265c04), CC0 public domain). Our shape and the scan's agree to within a few centimetres once the crew cabin roof was narrowed to match it, so [`scripts/scan_bake.py`](./scripts/scan_bake.py) lines the scan up nose-to-tail and bakes its color and surface relief onto each part. Where the scan has nothing nearby (inside the payload bay and wheel wells, hidden faces of moving parts), the procedural tile texture from `texture.py` stays. The NASA insignia are painted out; the flag, "United States" and "Discovery" stay, as on the real orbiter.
 
 ## Files
 
@@ -18,6 +22,7 @@ The outline is measured from the Historic American Engineering Record's drawings
 | [`scripts/build_model.py`](./scripts/build_model.py) | Builds every object from `shapes.py` and saves the `.blend` |
 | [`scripts/animate.py`](./scripts/animate.py) | Keys the eight phases (rollout, stacking, first launch, return to flight, orbit, Hubble, space station, last landing) |
 | [`scripts/texture.py`](./scripts/texture.py) | Bakes the heat-shield textures (tile grids, blanket quilting, elevon and rudder panel lines, tile-to-tile shading, weathering) and the runway asphalt into `textures/` |
+| [`scripts/scan_bake.py`](./scripts/scan_bake.py) | Bakes the Smithsonian scan's photo surface onto the parts, over the procedural textures, and paints out the NASA insignia |
 | [`scripts/render.py`](./scripts/render.py) | Renders the phase stills, card and hero image with Cycles |
 | [`scripts/export_web.py`](./scripts/export_web.py) | Exports the model and its motion to `web/model.glb` |
 | [`photos/`](./photos/) | NASA photos for each phase, with [credits](./photos/CREDITS.md) |
@@ -33,9 +38,12 @@ From `models/space-shuttle/`, in this order. On macOS, `blender` is `/Applicatio
 blender -b --python-exit-code 1 -P scripts/build_model.py
 blender -b --python-exit-code 1 -P scripts/animate.py
 blender -b --python-exit-code 1 -P scripts/texture.py           # about 3 minutes on 4 CPU cores
+blender -b --python-exit-code 1 -P scripts/scan_bake.py         # needs scan/discovery_scan.glb, see below
 blender -b --python-exit-code 1 -P scripts/render.py            # add -- --scale 50 --samples 16 for a quick look
 blender -b --python-exit-code 1 -P scripts/export_web.py
 ```
+
+`scan_bake.py` needs the scan, which is too large to keep in the repository: download the glTF binary (`.glb`) from the Sketchfab page above and save it as `scan/discovery_scan.glb`.
 
 ## Interactive web exhibit
 

@@ -22,6 +22,7 @@ export interface ViewerConfig {
   view?: View;
   hide: string[];
   insideHide: string[];
+  ground: string[]; // object-name prefixes the ground button hides, so the model can be seen from below
   section?: { axis?: 'x' | 'y' | 'z'; start?: number; camera?: { position: Vec3; target: Vec3 } };
   parts: { name: string; note?: string; match: string[]; closeup?: Closeup }[];
   // marker: an optional point (an empty in Blender) to pin the numbered marker on, instead of
@@ -484,6 +485,21 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
   tabs.forEach(t => t.addEventListener('click', () => setMode(t.dataset.mode as Mode)));
 
   $('[data-reset]')?.addEventListener('click', () => moveCamera(homeView()));
+
+  // Ground button: moving the ground to another layer hides it (and its shadow) from the camera
+  // without touching its visibility, which the timeline and the modes manage.
+  const GROUND_OFF = 2;
+  const groundParts: THREE.Object3D[] = [];
+  for (const o of named) if (startsWithAny(o.name, config.ground)) o.traverse(c => groundParts.push(c));
+  const groundButton = $('[data-ground]') as HTMLButtonElement | null;
+  let groundShown = true;
+  function setGround(show: boolean) {
+    groundShown = show;
+    for (const o of groundParts) o.layers.set(show ? 0 : GROUND_OFF);
+    groundButton?.setAttribute('aria-pressed', String(show));
+    groundButton?.setAttribute('aria-label', `${show ? 'Hide' : 'Show'} the ground (G)`);
+  }
+  groundButton?.addEventListener('click', () => setGround(!groundShown));
   $('[data-fullscreen]')?.addEventListener('click', () => {
     if (document.fullscreenElement) document.exitFullscreen();
     else root.querySelector<HTMLElement>('[data-viewer-shell]')?.requestFullscreen?.();
@@ -569,6 +585,7 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
     else if (e.key === 'r' || e.key === 'R') setNavMode('rotate');
     else if (e.key === 'p' || e.key === 'P') setNavMode('pan');
     else if (e.key === 'h' || e.key === 'H') moveCamera(homeView());
+    else if ((e.key === 'g' || e.key === 'G') && groundParts.length) setGround(!groundShown);
     else return;
     e.preventDefault();
   });
