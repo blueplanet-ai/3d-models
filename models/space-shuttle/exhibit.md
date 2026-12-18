@@ -17,7 +17,11 @@ view:
   target: [0, 5, 0]
 hide: [Prop_]
 insideHide: [Env_]
-ground: [Env_]
+ground: [Env_, Prop_Lakebed, Prop_Pad_Surface]
+moving:
+  - { name: Payload bay doors, states: [Closed, Open], objects: [Doors_], frames: [360, 400] }
+  - { name: Robot arm, states: [Stowed, Raised], objects: [Arm_], frames: [400, 445], needs: Payload bay doors }
+  - { name: Landing gear, states: [Down, Up], objects: [Gear_], frames: [690, 668] }
 section:
   axis: x
   start: 0.82

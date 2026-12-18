@@ -24,6 +24,7 @@ const config = {
   hide: d.hide,
   insideHide: d.insideHide,
   ground: d.ground,
+  moving: d.moving,
   section: d.section,
   parts: d.parts,
   hotspots: d.hotspots,
@@ -77,6 +78,20 @@ const repoFolder = `https://github.com/blueplanet-ai/blueprint-museum/tree/main/
 
         <aside class="panel">
           <div data-panel="explore">
+            {d.moving.length > 0 && (
+              <div class="moving" data-moving>
+                <h2 class="panel-title">Moving parts</h2>
+                {d.moving.map(m => (
+                  <div class="moving-row" data-moving-part>
+                    <span>{m.name}</span>
+                    <div class="seg" role="group" aria-label={m.name}>
+                      <button aria-pressed="true">{m.states[0]}</button>
+                      <button aria-pressed="false">{m.states[1]}</button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
             <h2 class="panel-title">Points of interest</h2>
             <ol class="list">
               {d.hotspots.map((h, i) => <li><button data-hotspot aria-pressed="false"><span class="num">{i + 1}</span>{h.label}</button></li>)}
@@ -253,6 +268,11 @@ const repoFolder = `https://github.com/blueplanet-ai/blueprint-museum/tree/main/
   .seg { display: flex; gap: 4px; background: var(--surface-2); border-radius: 10px; padding: 4px; margin-bottom: 12px; }
   .seg button { flex: 1; border: 0; border-radius: 8px; padding: 10px; background: transparent; color: #d6d2c8; font: 500 14px var(--sans); cursor: pointer; }
   .seg button[aria-pressed="true"] { background: #2b2f39; color: #fff; }
+  .moving { margin-bottom: 22px; }
+  .moving-row { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+  .moving-row > span { flex: 1; font-size: 14px; }
+  .moving-row .seg { flex: 0 0 170px; margin-bottom: 0; }
+  .moving-row .seg button { padding: 7px 8px; font-size: 13px; }
   .closeup { position: absolute; left: 12px; top: 12px; width: min(260px, 46%); margin: 0; border-radius: 12px; overflow: hidden; background: rgba(13,15,20,.88); border: 1px solid var(--line-2); }
   .closeup[hidden] { display: none; }
   .closeup-gl { aspect-ratio: 1 / 1; }

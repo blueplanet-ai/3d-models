@@ -33,10 +33,20 @@ The viewer finds objects by the start of their names, so name objects by part:
 | Prefix | Use | Example |
 | --- | --- | --- |
 | `<Part>_` | One prefix per part in the Inside view | `Cable_Main_West`, `Tower_South_02_Tier1` |
-| `Env_` | Scenery (terrain, ground), usually hidden in Inside. List it in `ground: [Env_]` to add a button that hides the ground, so people can look at the model from below | `Env_Marin_Headlands_North` |
+| `Env_` | Scenery (terrain, ground), usually hidden in Inside. List it in `ground: [Env_]` to add a button that hides the ground, so people can look at the model from below. Add any Timeline ground (a pad, a lakebed) to the same list | `Env_Marin_Headlands_North` |
 | `Prop_` | Construction props, shown only in Timeline | `Prop_Creeper_Crane_South` |
 
 In `exhibit.md`, each part lists its prefixes (`match: [Cable_Main, Cable_Bands]`) and each hotspot names one object. The numbered marker sits at the center of that object's bounding box; if that point is off the part or crowds another marker, add an empty in Blender and name it in the hotspot's `marker` field. A model only gets an Inside view if it has real interiors: model the crew cabin, the fuel tanks, the chambers.
+
+## Moving parts
+
+Parts that move in the timeline animation (doors, an arm, landing gear) can get Open/Close buttons in Explore. Each entry in `moving` names the objects it moves and two Blender frames: the resting pose, as in the finished model, and the other pose. The button replays the animation between them, so linked parts move in the order they were animated. `needs` names a part that must move first, such as the doors before the robot arm:
+
+```yaml
+moving:
+  - { name: Payload bay doors, states: [Closed, Open], objects: [Doors_], frames: [360, 400] }
+  - { name: Robot arm, states: [Stowed, Raised], objects: [Arm_], frames: [400, 445], needs: Payload bay doors }
+```
 
 ## File sizes
 

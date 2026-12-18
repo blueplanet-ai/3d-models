@@ -41,6 +41,19 @@ const models = defineCollection({
     hide: z.array(z.string()).default([]), // object-name prefixes hidden outside Timeline mode
     insideHide: z.array(z.string()).default([]), // also hidden in Inside mode
     ground: z.array(z.string()).default([]), // object-name prefixes the "ground" button can hide, to see underneath
+    // Parts the visitor can move in Explore. Each replays the model's animation of the named
+    // objects between two Blender frames: the resting pose (as in the finished model) and the other.
+    moving: z
+      .array(
+        z.object({
+          name: z.string(),
+          states: z.tuple([z.string(), z.string()]), // button labels, e.g. [Closed, Open]
+          objects: z.array(z.string()), // object-name prefixes
+          frames: z.tuple([z.number(), z.number()]),
+          needs: z.string().optional(), // name of a part that must be moved first
+        }),
+      )
+      .default([]),
     specs: z.array(z.object({ label: z.string(), value: z.string() })).default([]),
     facts: z.array(z.string()).default([]),
     parts: z
